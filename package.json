@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node server.mjs",
+    "serve": "npm start",
     "test": "node --test",
-    "check": "node scripts/check-demo.mjs",
-    "serve": "python3 -m http.server 4177 --bind 127.0.0.1 --directory demo"
+    "check": "node --check server.mjs && node scripts/check-demo.mjs && node scripts/export-curve.mjs --check"
   },
   "engines": {
     "node": ">=24"

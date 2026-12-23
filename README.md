@@ -1,51 +1,73 @@
-# Emotion Detection CNN
+# Expression Lab
 
-A historical 2021 TensorFlow/Keras learning project, now accompanied by an interactive explanation of its architecture, preprocessing and recorded training run.
+**[Try Expression Lab](https://elliottbarnes.ca/emotion-detection-cnn/)** · [Explore the original training run](https://elliottbarnes.ca/emotion-detection-cnn/lesson.html)
 
-**[Open the CNN Explorer](https://elliottbarnes.github.io/emotion-detection-cnn/)**
+Can lighting change a classifier’s answer without changing the smile? Set **Smile** to **+35** on the synthetic portrait. The 2021 network gives its Happy label about **64%** under even light and **40%** at full side lighting. The drawing has the same expression in both cases.
 
-Change a synthetic pattern, inspect grayscale normalization and a hand-selected convolution kernel, follow tensor shapes through the actual model architecture, and scrub through 49 recorded training epochs. The browser does not load the checkpoint, infer emotions, collect images, access a camera, or claim a new evaluation.
+The network learned two dataset labels, **Happy** and **Neutral**. Its softmax always divides the score between them, even for a blank image. These scores cannot tell how a person feels.
 
-## Run the complete browser example
+## Three experiments
 
-Requires Node.js 24+ and Python 3. No packages, models, or datasets are required for this path.
+1. **Find the tipping point.** Select a point on either curve to replay it. The plot covers 41 smile settings at each of two lighting levels. [The generator](scripts/export-curve.mjs) runs the checkpoint on the same synthetic portrait used in the lab.
+2. **Inspect the learned features.** Switch between the four pooling blocks. Each grid shows the 16 channels with the highest peaks for this input. Later blocks combine more of the image and retain less spatial detail.
+3. **Scan 36 patches.** The worker replaces one 8 × 8 square at a time with the image’s mean gray value. A large change in the Happy score shows sensitivity to that particular edit. It does not establish what a feature means.
+
+For an optional photo test, choose a JPEG or PNG of yourself up to 8 MB, at least 48 pixels per side and no more than 24 megapixels. The browser takes a centre crop, converts it to 48 × 48 grayscale and runs inference in a dedicated web worker. The page downloads code, data and model weights from the same origin. It sends no photo or pixel data to a server and needs no camera, account or API key.
+
+## Run locally
+
+Use Node.js 24. The demo has no npm dependencies and ships with its inference weights.
 
 ```sh
-node --test
-node scripts/check-demo.mjs
-python3 -m http.server 4177 --bind 127.0.0.1 --directory demo
+npm test
+npm run check
+npm start
 ```
 
-Open **http://localhost:4177**. Browser modules require HTTP rather than `file://`.
+Open [the local lab](http://127.0.0.1:4177/). The server binds to loopback by default. Use HTTP here so the browser can load the modules and worker. Use HTTPS when hosting the lab.
 
-## What is real, and what is illustrative
+The local server also supports a **synthetic-only** probe for scripts. Both inputs are integers from −100 to 100. The response has `smile`, `light` and `scores` in Happy, Neutral order.
 
-| Explorer surface | Source and scope |
+```sh
+curl 'http://127.0.0.1:4177/api/probe?smile=25&light=0'
+```
+
+The probe accepts no request body. The browser works without this endpoint. The public site is static. The [Dockerfile](Dockerfile) is available for a separate Cloud Run deployment if an API is needed.
+
+## From checkpoint to browser
+
+| Asset | Provenance and checks |
 | --- | --- |
-| Architecture | Layer order, shape arithmetic, and parameter counts follow [`src/model.py`](src/model.py), including redundant Flatten layers. At 48 × 48, all 26 layer outputs match the model summary in the historical log: 156,898 total parameters. Other input sizes are hypothetical architecture calculations. |
-| Training history | Numeric epoch records are extracted from [`out/out.txt`](out/out.txt), a run dated 11 March 2021. [`demo/history.json`](demo/history.json) includes the source SHA-256. Values are historical observations, not newly reproduced metrics. |
-| Preprocessing | Synthetic grayscale values are divided by 255 as in [`src/data.py`](src/data.py). Three hand-selected kernels demonstrate valid convolution, ReLU and max pooling; they are not learned filters. |
-| Saved checkpoint | [`out/emotion_model.h5`](out/emotion_model.h5) is retained unchanged and excluded from Pages. Its weights and synthetic-input predictions are checked on the modern Python runtime; this is not an independent accuracy evaluation. |
+| [Weights](demo/weights.bin) | [The exporter](scripts/export-weights.py) checks the original [HDF5 file](out/emotion_model.h5) against its pinned SHA-256 and reads only 24 inference tensors. The 156,898 little-endian float32 values occupy 627,592 bytes. The worker checks the digest before inference. |
+| [Inference](demo/inference.js) | [Training code](src/main.py) selected labels 3 and 6. [Preprocessing](src/data.py) remaps them in sorted order to 0 and 1 and divides pixel values by 255. The browser reproduces the [network](src/model.py) with dropout off and stored batch normalization statistics. |
+| [Feature maps](demo/worker.js) | Post-pool tensors are 23 × 23 × 32, 10 × 10 × 64, 4 × 4 × 64 and 1 × 1 × 128. They are captured before any following batch normalization. [Parity tests](test_ml/inference_test.py) compare all pooled values and both scores on five synthetic images against Keras. |
+| [Original lesson](demo/lesson.html) | Three hand-selected kernels illustrate convolution, ReLU and pooling. The shape calculator follows all 26 layer outputs, including redundant Flatten layers. Sizes other than 48 × 48 are hypothetical. |
+| [Training history](demo/history.json) | The 49 epochs come from [the run recorded on 11 March 2021](out/out.txt). The export includes the source file’s SHA-256. No new accuracy evaluation is implied. |
 
-To regenerate the history: `python3 scripts/export-history.py`; to check it without overwriting: `python3 scripts/export-history.py --check`. The new dependency-free log reader fixes brittle column parsing and reversed epoch ordering in the plotting path. Tests check all historical layer shapes and parameters, known numeric image operations, log chronology and malformed log rejection. The Pages workflow tests changes and publishes only `demo/`.
+## Verify and release
 
-## Historical training path and limitations
+The [workflow](.github/workflows/pages.yml) runs read-only checks on this repository. After review, the public files in `demo/` go into the [portfolio release](https://github.com/elliottbarnes/my-website/actions/workflows/site.yml) for Firebase Hosting. The full HDF5 checkpoint, Python code and tests stay outside the website. The [old Pages version](https://elliottbarnes.github.io/emotion-detection-cnn/) is historical.
 
-The original environment used Python 3.7 and TensorFlow 2.4-era packages. Those old pins remain in Git history. [`requirements.txt`](requirements.txt) now pins a patched environment for **Python 3.12**, including TensorFlow 2.21.0 and Keras 3.15.1. Use a fresh virtual environment so obsolete packages from the original installation do not remain installed:
+`npm run check` verifies the release file list, module tags, asset sizes, checkpoint digest and both curves. The following checks cover the historical log and synthetic training path. Use a clean Python 3.12 environment with the [pinned packages](requirements.txt), including TensorFlow 2.21.0 and Keras 3.15.1. Keep Node 24 available for browser parity.
 
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pip check
+python scripts/export-history.py --check
+python scripts/export-weights.py --check
+python -m unittest discover -s test -p '*_test.py' -v
 python -m unittest discover -s test_ml -p '*_test.py' -v
 ```
 
-On Windows, activate with `.venv\Scripts\activate`. The ML checks use synthetic CSV data, exercise normalization, augmentation, cached arrays, one training epoch with callbacks, checkpoint saving/reloading, and predictions from the unchanged historical checkpoint. They do not use a camera or download a dataset. The browser/log checks above still need no ML dependencies.
+On Windows, activate with `.venv\Scripts\activate`. To regenerate an export, omit `--check` from its command. Rebuild the curves with `node scripts/export-curve.mjs`. The tests cover log chronology, malformed logs, normalization, augmentation, cached arrays, one training epoch, callbacks, checkpoint reload and synthetic predictions. They require no camera or FER2013 download.
 
-The FER2013 CSV is absent and must be obtained under its own terms from the linked [dataset source](https://www.kaggle.com/ashishpatel26/facial-expression-recognitionferchallenge). It is not redistributed here.
+## Historical training and limitations
 
-The original workflow runs `python3 main.py` from `src/`, expects `data/fer2013.csv`, and writes model/results under `out/`. It defaults to training the selected Happy/Neutral labels with a two-output softmax and the source's binary-crossentropy loss. The code uses **PrivateTest for validation and PublicTest for final evaluation**; the old log labels that final evaluation “Validation.” These naming and methodological choices must be understood before comparing the metrics. No accuracy generalization, calibration, fairness, or internal-emotion inference is established.
+The original project used Python 3.7 and TensorFlow 2.4-era packages. Those pins remain in Git history. The FER2013 CSV is absent and must be obtained under its [dataset terms](https://www.kaggle.com/ashishpatel26/facial-expression-recognitionferchallenge). The historical workflow runs `python3 main.py` from `src/`, reads `data/fer2013.csv` and writes results under `out/`. Use a separate working copy to protect the original checkpoint.
 
-The modern runtime was checked on Python 3.12.14/macOS ARM64 with synthetic data; full FER2013 training, historical accuracy, and live webcam behavior have not been revalidated. Load only trusted local checkpoints: `compile=False` skips obsolete optimizer state for inference and does not make arbitrary HDF5 models safe. The saved checkpoint records categorical cross-entropy, while the current source uses binary cross-entropy; that historical difference is preserved. The legacy webcam demo remains off by default and requires deliberate local configuration. Public coursework reports remain in `documents/`; their historical claims are not new results.
+- The code uses **PrivateTest for validation** and **PublicTest for final evaluation**. The old log calls the final evaluation “Validation.”
+- The saved checkpoint records categorical cross-entropy. The current source uses binary cross-entropy with a two-output softmax. Keep this difference in mind when comparing runs.
+- The modern runtime was previously checked on Python 3.12.14 and macOS ARM64 using synthetic data. Full FER2013 training, historical accuracy and webcam behavior have not been revalidated. Generalization, calibration and fairness remain unestablished.
+- Load only trusted checkpoints. `compile=False` skips obsolete optimizer state but does not make arbitrary HDF5 models safe. The legacy Python webcam demo remains off by default. [Coursework reports](documents/) describe the original project.
