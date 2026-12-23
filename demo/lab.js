@@ -92,7 +92,7 @@ worker.onmessage = ({data}) => {
     el('nval').textContent = pct(n)
     el('happy').value = h
     el('neutral').value = n
-    el('state').textContent = 'Running on this device · ' + (image ? 'Local photo' : 'Synthetic portrait')
+    el('state').textContent = 'Running on this device · ' + (image ? 'Local photo' : 'Pixel seal')
     scan.disabled = false
     return
   }

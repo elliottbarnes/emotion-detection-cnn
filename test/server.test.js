@@ -88,7 +88,7 @@ test('same-origin restrictions apply to HTML, workers, API responses and errors'
 })
 
 test('synthetic probe returns the checkpoint probabilities at the specified controls', async () => {
-  for (const [smile, light, happy] of [[25, 0, .10822938], [-100, 100, .00365384], [100, -100, .82773387]]) {
+  for (const [smile, light, happy] of [[25, 0, .36931729], [-100, 100, .17831191], [100, -100, .73697604]]) {
     const normal = await call('/api/probe?smile=' + smile + '&light=' + light)
     const reversed = await call('/api/probe?light=' + light + '&smile=' + smile)
     assert.equal(normal.status, 200)

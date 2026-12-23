@@ -71,4 +71,4 @@ jobs:
           curl -fsS --retry 5 --retry-all-errors --retry-delay 1 --max-time 4 \
             --output /dev/null http://127.0.0.1:4177/
           curl -fsS 'http://127.0.0.1:4177/api/probe?smile=35&light=0' |
-            jq -e '.smile == 35 and .scores[0] > 0.643 and .scores[0] < 0.644'
+            jq -e '.smile == 35 and .scores[0] > 0.642 and .scores[0] < 0.643'

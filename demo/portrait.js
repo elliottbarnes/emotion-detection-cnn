@@ -1,40 +1,35 @@
-// A procedural test card. Coordinates are measured in input pixels.
-// No example photos, personal data or random seed are involved.
+// A harbour seal drawn on the model's 48 × 48 grid. No photo or random seed.
 export function portrait(smile = 0, light = 0) {
   const pixels = new Float32Array(48 * 48)
   const s = smile / 100
   for (let i = 0; i < pixels.length; i++) {
-    const x = i % 48 - 23.5, y = Math.floor(i / 48) - 23
-    const a = Math.abs(x), d = a - 8
-    const spot = (dx, dy, rx, ry) => Math.exp(-((dx / rx) ** 2 + (dy / ry) ** 2))
-    const r = Math.hypot(x / (19.8 - Math.max(0, y - 4) * .26), (y + 1) / 23.5)
-    let c = 38 + 25 * Math.cos((x - y) / 8)
-    if (y > 15 && a < 9 + .25 * (y - 15)) c = 55 + (y - 15) * 7
-    if (r < 1) {
-      c = 187 - 98 * r ** 4 + 25 * spot(x + 3, y + 11, 11, 6)
-      // Fringe, brows, orbits and catchlights.
-      if (y < -17 - x * .13 + .018 * x * x + Math.sin(x / 3)) c = 43 + 14 * Math.cos(x + y / 3)
-      c -= 92 * spot(d, y + 8.5 - .092 * d * d, 5.1, 1.1)
-      c -= 83 * spot(d, y + 4, 6, 3.5)
-      const eyelid = y + 3.8 - .048 * d * d
-      c += 94 * spot(d, eyelid, 4, 1.6 - .4 * s)
-      c -= 152 * spot(d, eyelid, 1.75, 1.75) + 50 * spot(d, eyelid + 1.5, 4.5, .6)
-      c += 100 * spot(d + .65, eyelid + .55, .65, .55)
-      // Nose, cheekbones and mouth.
-      c -= 49 * spot(a - 2.3, y - 1, 1.4, 5) + 100 * spot(a - 2, y - 5.5, 1.2, .92)
-      c += 49 * spot(x, y - 3.6, 1.7, 2) + (25 + 18 * s) * spot(d - 2, y - 3 + s, 4.2, 3.5)
-      const u = a / (8 + s * 2)
-      const lip = y - 11.8 + s * 4 * u ** 2
-      const width = Math.max(0, 1 - u ** 2)
-      if (u < 1.2) {
-        c -= 63 * spot(u, lip, 1.15, 1 + 2.65 * width * Math.max(0, s))
-        c -= 85 * spot(u, lip - Math.max(0, s) * width, 1, .77 + Math.max(s, 0) * width)
-        if (s > 0 && u < 1) c += 125 * spot(u, lip + s * 1.2 * width, 1, 1.65 * width * s + .04)
+    const x = i % 48 - 23.5, y = Math.floor(i / 48) - 24
+    const a = Math.abs(x), eye = a - 8.5
+    const head = (a / 19.8) ** 2 + ((y - 1.4) / 19) ** 2
+    let c = 28
+    if (head < 1 || (y >= 4 && a < 20 && y < 19)) {
+      c = 187
+      if (head > .82 && (y < 2 || a > 18)) c = 146
+      if (y < -5 && head > .69 && head < .88 && a > 6 && a < 15) c = 216
+      if (y < -10 && y >= -13 && a > 6 && a <= 10) c = 216
+      // Cheeks and catchlights.
+      if (((a - 11.5) / 4) ** 2 + ((y - 3) / 2) ** 2 <= 1) c = 128
+      if ((eye / 2.35) ** 2 + ((y + 2.5) / 3.2) ** 2 <= 1) {
+        const glint = x < 0 ? eye : -eye
+        c = glint >= 0 && glint < 2 && y >= -5 && y <= -4 ? 255 : 18
       }
-      c -= 35 * spot(a - 8 - 2 * s, y - 12 + 4 * s, 1.2, 1.2)
-      c += light * .9 * x / 18
+      // Muzzle, nose, smile and whiskers. Blend the lip between adjacent rows.
+      if ((a / 8.7) ** 2 + ((y - 6) / 6.5) ** 2 <= 1) c = 232
+      if (y >= 1 && y <= 3 && a < 3.5 - (y - 1) * .85) c = 37
+      const u = a / (6 + s * 1.5)
+      const curve = 7 + s * (1.8 - 6 * u * u)
+      if (u <= 1) c -= Math.round((c - 30) * Math.min(1, Math.max(0, 1.65 - Math.abs(y - curve))))
+      if (a >= 12 && a < 21 && (y === 7 || y === 10 + Math.floor((a - 12) / 4))) c = 75
     }
-    pixels[i] = Math.max(0, Math.min(255, Math.round(c)))
+    if (y > 15 + Math.round(1.3 * Math.cos(x * .53))) c = y < 19 ? 100 : 65
+    // A soft shadow sweeping across one side. The smile geometry stays fixed.
+    const shade = 1 - Math.abs(light) * .0085 / (1 + Math.exp((Math.sign(light) * x - 4) / 2.8))
+    pixels[i] = Math.round(c * shade)
   }
   return pixels
 }
