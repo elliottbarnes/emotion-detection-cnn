@@ -23,3 +23,6 @@ demo/**
 !demo/engine.wasm
 !demo/credits.txt
 !demo/puffin.svg
+!demo/tiny.js
+!demo/tiny.bin
+!demo/tiny.wasm

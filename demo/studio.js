@@ -1,3 +1,5 @@
+import { cropRGB, blend } from './tiny.js'
+
 // Decoder geometry: OpenCV modules/objdetect/src/face_detect.cpp.
 // Five-point target and RGB normalization: OpenCV Zoo facial_fer_model.py.
 const ferTemplate = [38.2946,51.6963, 73.5318,51.5014, 56.0252,71.7366, 41.5493,92.3655, 70.7299,92.2041]
@@ -120,7 +122,7 @@ export function alignFace(rgba, heads) {
 
 // Both networks share one bounded scratch arena. Only the model parameters
 // survive between calls. The caller verifies both published digests first.
-export async function createStudio(wasm, bytes) {
+export async function createStudio(wasm, bytes, second = null) {
   const {instance:{exports:cpu}} = await WebAssembly.instantiate(wasm,{})
   const view = new DataView(bytes)
   const len = view.getUint32(0,true)
@@ -164,6 +166,14 @@ export async function createStudio(wasm, bytes) {
       const {label,features,adapted}=run(meta.fer,found.input)
       const result={status:'ok',box:found.box,scores:softmax(label)}
       if(adapted) result.tuned=adaptScores(adapted,result.scores[6])
+      if (second && adapted) {
+        const rgb = cropRGB(rgba, found.box)
+        try {
+          result.tuned = blend(result.tuned, second(rgb))
+        } finally {
+          rgb.fill(0)
+        }
+      }
       if(debug) Object.assign(result,{label,adapted,features,input:found.input,detectorInput,heads})
       return result
     } finally {

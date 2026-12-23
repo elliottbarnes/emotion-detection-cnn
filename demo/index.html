@@ -57,10 +57,18 @@
       </div>
     </section>
     <details class="notes"><summary>Behind the broadcast · How good is it?</summary>
-      <p>Two models run locally. YuNet finds one face and lines up its eyes, nose and mouth. MobileFaceNet compares that crop with seven expressions. A blank frame or a second face clears the scores.</p>
-      <p>The new classifier matched the most common viewer label on <b>247 of 452 clips (54.6%)</b>. The original matched 212. These were acted scenes from 20 people held out of training and model selection. Viewers tied on another 28 clips.</p>
-      <p>Fear and anger were especially hard to spot. CREMA-D has no Surprise examples, so that score still comes from the original model. Scores describe appearances. They cannot tell you how someone feels.</p>
-      <p>Choose <b>Compare original</b> to see both scores on the same frame. No visitor images go into training. <a href="https://github.com/elliottbarnes/emotion-detection-cnn/blob/main/scripts/real/METHOD.md">Read the experiment ↗</a> · <a href="./credits.txt">CREMA-D by Cao et al. (ODbL 1.0) and credits</a></p>
+      <p>YuNet looks for one face. MobileFaceNet sees an aligned crop. FaceExpressionNet sees the whole face box. The tuned score combines both views. A blank frame or a second detected face clears the scores.</p>
+      <p>The pair matched viewers on <b>283 of 452 clips (62.6%)</b>, up from 247. The original matched 212. We compared several models on the same acted scenes from 20 people held out of fitting. Another 28 clips had tied votes.</p>
+      <p>Anger went from 17 to 35 matches out of 65. Happy slipped from 72 to 69 out of 82. CREMA-D has six labels, so it can’t test Surprise. Webcam results will vary.</p>
+      <p>Choose <b>Compare original</b> to see both scores on the same frame. No visitor images go into training. <a href="https://github.com/elliottbarnes/emotion-detection-cnn/blob/main/scripts/ensemble/METHOD.md">Read the experiment ↗</a> · <a href="./credits.txt">CREMA-D by Cao et al. (ODbL 1.0) and credits</a></p>
+      <div class="device-check">
+        <div>
+          <button id="device-test" type="button" aria-describedby="device-info" disabled>Test this device</button>
+          <span id="device-result" role="status" aria-atomic="true">Loading the models…</span>
+        </div>
+        <p id="device-info">The test uses a synthetic smile. No camera, saving or uploads. After three warm-ups, it times 20 round trips through the full pipeline. To keep pace with eight updates per second, aim for at least 19 of 20 predictions within 125 ms (p95).</p>
+        <p class="device-credit">Resized avatar from <a href="https://ugivia.uib.es/uibvfed-plus-light/">UIBVFEDPlus-Light</a> by Miquel Mascaró Oliver, Esperança Amengual Alcover, Maria Francesca Roig-Maimó and Ramon Mas-Sansó · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+      </div>
     </details>
     <div class="archive" id="original">
       <div><p class="station">From the archives &nbsp; / &nbsp; 2021</p>

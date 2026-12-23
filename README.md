@@ -16,22 +16,25 @@ The [original two-output CNN](#explore-without-a-camera) and its weights are int
 
 1. The [camera controller](demo/camera.js) requests video after a visitor taps Start. It prefers 640 × 480 at 24 fps, rejects a reported rear-camera fallback and mirrors the largest square. It skips the pixel read if the worker is busy and sends up to eight 256 × 256 frames per second. The browser needs [HTTPS or localhost](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
 2. [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) finds a single face on a 192-pixel preview. Five landmarks align an RGB crop to 112 × 112. Missing or multiple accepted faces clear the prediction. The detector can miss people, so only use a frame of yourself.
-3. [Progressive Teacher / MobileFaceNet](https://github.com/opencv/opencv_zoo/tree/main/models/facial_expression_recognition) produces 512 features for the original and tuned heads. The [worker](demo/worker.js) checks model hashes and runs a [small WebAssembly SIMD engine](scripts/studio/engine.c). Both heads share the expensive part and a single fixed 16 MiB memory. The packed studio graph is about 1.42 MB. Each displayed score averages the last displayed value and the current score.
+3. [Progressive Teacher / MobileFaceNet](https://github.com/opencv/opencv_zoo/tree/main/models/facial_expression_recognition) produces 512 features for the original and tuned heads. The [worker](demo/worker.js) checks model hashes and runs a [small WebAssembly SIMD engine](scripts/studio/engine.c). Both heads share the expensive part and a single fixed 16 MiB memory. The packed studio graph is about 1.42 MB. A [second network](demo/tiny.js) uses the detector box without landmark warping, resized to 112 × 112 with a separable triangular filter. FaceExpressionNet adds 330,060 bytes of parameters and a 3,987-byte import-free WASM module. The two opinions are combined with a small correction learned from validation actors. Each displayed score averages the last displayed value and the current score.
 4. The worker returns scores and a box. It zeroes its image input and scratch arena after each prediction. Camera use does not request audio, upload frames, identify people, train on visitors or store images. Stopping or hiding the page releases tracks and clears the preview, scores and matches. A cancelled permission request cannot restart a session on its own. The original interactive experiment still runs without a camera or SIMD.
 
-### Did the fine-tune help?
+### Does a second model help?
 
-On 452 clips from 20 unseen actors, the new model matched the most common face-only viewer vote on 247 clips. It uses the same 1,417,113-byte pack size and the same feature extractor. Only the last layer changed. The original model is available in the comparison view.
+The two networks together matched the most common face-only vote on 36 more clips than the previous single network. All models used the same actor split. The new result is exploratory. We compared multiple candidates on this test set and chose the compact pair after looking at the results.
 
 | Same held-out clips | Correct | Accuracy | Macro recall | Mean log loss ↓ |
 | --- | ---: | ---: | ---: | ---: |
 | Original OpenCV | 212 | 46.9% | 42.6% | 1.954 |
 | Earlier avatar fine-tune | 229 | 50.7% | 45.3% | 1.615 |
-| **New default** | **247** | **54.6%** | **49.8%** | **1.286** |
+| Earlier CREMA-D fine-tune | 247 | 54.6% | 49.8% | 1.286 |
+| **Tuned pair** | **283** | **62.6%** | **55.6%** | **1.092** |
 
 I sampled 2,184 acted clips from [CREMA-D by Cao et al.](https://github.com/CheyneyComputerScience/CREMA-D) ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/)). I used separate actors for fitting (56), validation (15) and testing (20). Each prediction averages three frames. Of the 480 test clips, 28 had tied votes and were excluded from the table. This benchmark does not measure live webcam accuracy.
 
-The new model recognized anger in 17 of 65 clips and fear in 13 of 60. Happy dropped by four correct clips compared with the original. CREMA-D has six labels. Surprise keeps its original probability, though its rank can change. [Reproduce this experiment](scripts/real/METHOD.md) or inspect the [per-label results and paired uncertainty](scripts/real/test.json).
+Compared with the previous fine-tune, anger improved from 17 to 35 matches out of 65, fear from 13 to 20 of 60, and neutral from 98 to 119 of 151. Disgust lost five, happy three and sad two. CREMA-D has no surprise label. Surprise retains the mean probability of the two networks. See [the compact benchmark and reproduction steps](scripts/ensemble/METHOD.md) and [the single-network baseline](scripts/real/METHOD.md).
+
+Open **Behind the broadcast → Test this device** to time real worker round trips with a synthetic portrait. Three warm-ups precede 20 samples. A p95 within 125 ms fits the worker time budget for eight updates per second. This excludes camera capture, cold model downloads and sustained thermal load. The test uses no camera or uploads.
 
 The earlier [17/42 result](scripts/studio/METHOD.md) used synthetic poses. You can compare the models on the same clips above. The two test sets differ in both subjects and labels.
 

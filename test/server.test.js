@@ -55,10 +55,11 @@ test('every public file arrives byte-for-byte and HEAD does not send weights', a
     'index.html', 'lesson.html', 'icon.svg', 'style.css', 'lab.css',
     'app.js', 'core.js', 'lab.js', 'camera.js', 'worker.js', 'portrait.js', 'inference.js',
     'history.json', 'curve.json', 'weights.bin',
-    'studio.js', 'studio.bin', 'engine.wasm', 'credits.txt', 'puffin.svg'
+    'tiny.js', 'tiny.bin', 'tiny.wasm', 'studio.js', 'studio.bin', 'engine.wasm', 'credits.txt', 'puffin.svg'
   ]
   const studioTypes = {
-    'studio.js': 'text/javascript; charset=utf-8', 'studio.bin': 'application/octet-stream',
+    'tiny.js': 'text/javascript; charset=utf-8', 'tiny.bin': 'application/octet-stream',
+    'tiny.wasm': 'application/wasm', 'studio.js': 'text/javascript; charset=utf-8', 'studio.bin': 'application/octet-stream',
     'engine.wasm': 'application/wasm', 'credits.txt': 'text/plain; charset=utf-8', 'puffin.svg': 'image/svg+xml'
   }
   for (const file of assets) {
