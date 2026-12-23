@@ -18,7 +18,7 @@ const model = verified('./weights.bin','399b94323cd75afe6b50ce4424203d7144222328
   .then(createModel).catch(() => null)
 const studio = Promise.all([
   verified('./engine.wasm','cba8765d3c3aafd7f437bf3a0ee961fa23e705bcdec9360b50cb166d6c4a3010'),
-  verified('./studio.bin','619d8ce0e3a0b13cfbab1b178f0121c8533897365eecbce8b6435a0158488baf')
+  verified('./studio.bin','ac6b8356d01fa95faa9dcda31efa23d1f9491638c190204d79718a9d7dee7413')
 ]).then(([wasm,model])=>createStudio(wasm,model)).catch(()=>null)
 studio.then(predict=>postMessage({studioReady:!!predict}))
 

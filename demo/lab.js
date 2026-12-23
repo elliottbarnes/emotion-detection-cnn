@@ -96,8 +96,8 @@ let comparing=false
 compare.onclick=()=>{
   comparing=!comparing
   compare.setAttribute('aria-pressed',String(comparing))
-  compare.textContent=comparing?'Use base only':'Compare fine-tune'
-  el('model-key').textContent=comparing?'Base → Tuned':'Base model'
+  compare.textContent=comparing?'Hide original':'Compare original'
+  el('model-key').textContent=comparing?'Base → Tuned':'Tuned model'
   el('channels').classList.toggle('compare',comparing)
   since=undefined
 }
@@ -274,7 +274,7 @@ function showStudio(result) {
   Object.assign(tracker.style,{left:pct(x),top:pct(y),width:pct(w),height:pct(h)})
   baseScores=result.scores.map((v,i)=>baseScores ? .5*baseScores[i]+.5*v : v)
   tunedScores=result.tuned.map((v,i)=>tunedScores ? .5*tunedScores[i]+.5*v : v)
-  smoothed=comparing?tunedScores:baseScores
+  smoothed=tunedScores
   const top=smoothed.indexOf(Math.max(...smoothed))
   if (message.textContent!==labels[top]) message.textContent=labels[top]
   for(const [i,row] of channels.entries()) {

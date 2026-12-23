@@ -1,4 +1,7 @@
-# Reproduce the Studio comparison
+# Reproduce the earlier synthetic comparison
+
+For the current release, see the [acted-clip method](../real/METHOD.md).
+These steps reproduce the archived synthetic baseline.
 
 The optional seven-class model evaluates the original classifier and a classifier
 adapted to synthetic poses on the same 512 features. See [the method and
@@ -51,7 +54,8 @@ and PNGs in `$STAGE/dataset`.
 "$PY" "$SRC/fit.py" "$STAGE"
 "$PY" "$SRC/pack.py" "$STAGE" "$STAGE/studio.bin" "$STAGE/head.npz"
 cmp "$STAGE/engine.wasm" demo/engine.wasm
-cmp "$STAGE/studio.bin" demo/studio.bin
+git show 789e13dbf62d01d5d2465160239030bd884d2410:demo/studio.bin > "$STAGE/avatar.bin"
+cmp "$STAGE/studio.bin" "$STAGE/avatar.bin"
 cmp "$STAGE/report.json" "$SRC/report.json"
 ```
 
