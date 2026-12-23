@@ -43,6 +43,13 @@ function drawMaps() {
     (size === 1 ? 'across the whole grid. Each channel is now a single value.' : 'separately in each tile. Switch blocks to see the image shrink.')
 }
 
+// The home page passes only a public synthetic smile in the URL fragment.
+const switchLight = el('flip')
+switchLight.onclick = () => {
+  const side = image || Number(smile.value) !== 35 || Number(light.value) !== 100
+  synthetic(35, side ? 100 : 0)
+}
+
 function run(scanning = false) {
   const id = ++version
   changes = []
@@ -51,6 +58,8 @@ function run(scanning = false) {
   scan.disabled = true
   el('report').textContent = scanning ? 'Testing 36 edits…' : hint
   const s = Number(smile.value), l = Number(light.value)
+  switchLight.textContent = image || s !== 35 || (l !== 0 && l !== 100) ? 'Try the light switch' :
+    l === 0 ? 'Turn on side lighting' : 'Return to even light'
   el('sval').textContent = image ? 'Photo' : s
   el('lval').textContent = l
   smile.disabled = !!image
@@ -208,6 +217,8 @@ function drawChart() {
   el('finding').textContent = first < 0 ? 'No sample reached 50%.' : 'First sample to reach 50% at smile ' + (first*5-100) + ' (' + pct(scores[first]) + ').'
   markBar()
 }
+const preset = /^#smile=(-?\d{1,3})$/.exec(location.hash)
+if (preset && Math.abs(Number(preset[1])) <= 100 && Number(preset[1]) % 5 === 0) smile.value = preset[1]
 run()
 fetch('./curve.json',{mode:'same-origin',credentials:'omit',redirect:'error'})
   .then(r => r.json()).then(data => {

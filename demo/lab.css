@@ -75,20 +75,90 @@ footer {flex-wrap:wrap; padding:1.6rem 0 3rem; border-top:1px solid var(--rule)}
   .filters p {align-self:start;margin-top:0}
 }
 @media(max-width:660px){
-  .sun {display:none}
-  .bench,.curve {display:flex;flex-direction:column;align-items:stretch}
-  .bench section {padding:1.2rem}
-  .filters {display:block;order:3}
-  .filters h2 {margin-bottom:1.2rem}
-  #maps {margin:1rem 0}
-  .result {border:none;border-top:1px solid var(--rule)}
-  .intro {padding-bottom:1.6rem}
-  .frame {max-width:300px;margin:auto}
-  header,nav {gap:.62rem;font-size:.8rem}
-  .curve {margin-top:2rem;padding:2rem 0}
+  body {padding-inline:clamp(10px,3.6vw,22px)}
+  header,nav {gap:.5rem;font-size:.81rem}
+  header {padding:0;min-height:2.85rem}
+  header a {display:inline-flex;align-items:center;min-height:44px}
+  header b {font-size:.95rem;padding:.26rem}
+  .intro {position:relative;padding:1rem 0 .95rem}
+  .intro .label {font-size:.66rem;letter-spacing:.07em}
+  h1 {font-size:clamp(2.05rem,10.45vw,3.5rem);margin:.1em 0 .23em}
+  .intro p:last-child {font-size:.9rem;line-height:1.35;max-width:38ch}
+  .sun {position:absolute;right:0;top:.95rem;height:clamp(40px,13vw,72px);margin:0}
+
+  /* Keep the subject, readings and controls together. The filter grid follows them. */
+  .bench {
+    --gutter:clamp(10px,3.4vw,18px);
+    display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+    grid-template-rows:auto repeat(4,auto);
+    padding:var(--gutter);border-radius:1rem;
+    background:radial-gradient(ellipse at 0 0,#312642,transparent 48%),#161b30
+  }
+  .art,.result {display:contents}
+  .bench section {padding:0}
+  .bench h2 {font-size:.91rem;gap:.4rem;margin:0 0 .6rem}
+  .bench h2 span {display:none}
+  .art h2,.frame {grid-column:1/7;margin-right:.4rem}
+  .art h2,.result h2 {grid-row:1}
+  .art h2 small {font-size:.71rem;margin-left:.1rem}
+  .frame {grid-row:2/6;align-self:center;padding:5px}
+  .result h2,.metric,meter {grid-column:7/-1;margin-left:.45rem}
+  .metric {margin-block:0;gap:.3rem;font-size:.88rem;align-self:end}
+  .metric output {font-size:clamp(1.23rem,5.6vw,1.9rem);letter-spacing:-.07em}
+  .metric:first-of-type {grid-row:2}
+  #happy {grid-row:3}
+  .metric:last-of-type {grid-row:4}
+  #neutral {grid-row:5}
+  meter {margin-top:.55rem;height:9px;width:calc(100% - .45rem)}
+  .fine {font-size:.8rem;line-height:1.4;margin-top:.6rem}
+  #state,.tuning,#note,#report,#patches,.filters {grid-column:1/-1}
+  #state {grid-row:6;color:var(--mint);text-align:center}
+  .tuning {grid-row:7;margin:.58rem 0 .35rem;padding-top:.48rem}
+  .tuning label {font-size:.94rem;font-weight:600}
+  .tuning output {font-size:1rem}
+  input[type=range] {display:block;height:44px;margin:0;accent-color:var(--mint)}
+  input[type=range]:focus-visible {outline-offset:0;border-radius:.4rem}
+  .tuning:focus-within {border-color:var(--mint)}
+  .tuning label:has(+ input:focus) {color:var(--mint)}
+  input[type=range]:disabled {cursor:default}
+  .controls,#scan {grid-row:8;min-height:44px;margin-top:0}
+  .controls {grid-column:1/8;gap:.38rem;margin-right:.38rem;align-items:stretch}
+  .controls button,#scan {padding:.45rem .3rem;font-size:clamp(.8rem,3.65vw,.94rem)}
+  #reset {flex:.6}
+  #scan {grid-column:8/-1}
+  #report {grid-row:9;color:var(--paper)}
+  #patches {grid-row:10}
+  #note {grid-row:11}
+  .filters {display:block;grid-row:12;margin-top:1rem}
+  .filters h2 {margin:1rem 0 .8rem}
+  .switch button,summary {min-height:44px}
+  #maps {margin:.9rem 0}
+  .curve {display:flex;flex-direction:column;align-items:stretch;margin-top:2rem;padding:2rem 0}
   .label {font-size:.68rem}
+  footer {font-size:.88rem;gap:.6rem}
+}
+@media(max-width:350px){
+  .intro .label {display:none}
+  .controls button,#scan {letter-spacing:-.025em;padding-inline:.15rem}
+  #reset {flex:.5}
+}
+@media(max-width:660px) and (max-height:690px){
+  .intro {padding:.65rem 0}
+  .intro .label {display:none}
+  .sun {top:.55rem}
+  .intro p:last-child {font-size:.85rem}
+  .tuning {display:grid;grid-template-columns:8rem minmax(0,1fr);column-gap:.7rem;align-items:center;padding-top:.25rem}
+  .tuning label {font-size:.85rem;gap:.2rem}
+  .tuning output {font-size:.85rem}
+  input[type=range] {min-width:0}
 }
 
 details {margin-top:.8rem; color:var(--mint); font-size:.83rem}
 summary {cursor:pointer}
 #patchlist {overflow:auto; max-height:12rem; color:var(--muted); padding-left:1.55rem}
+
+#flip {color:var(--mint); border:0; border-radius:0; padding:.3em .15em; margin:0; font:inherit;
+  text-decoration:underline dotted; text-underline-offset:.25em}
+#flip::after {content:" ↯"}
+#flip:hover {color:var(--paper)}
+@media(max-width:660px){.intro p:last-child {max-width:none} #flip {min-height:38px}}

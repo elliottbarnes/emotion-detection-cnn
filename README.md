@@ -2,7 +2,9 @@
 
 **[Try Expression Lab](https://elliottbarnes.ca/emotion-detection-cnn/)** · [Explore the original training run](https://elliottbarnes.ca/emotion-detection-cnn/lesson.html)
 
-Can lighting change a classifier’s answer without changing the smile? Set **Smile** to **+35** on the synthetic portrait. The 2021 network gives its Happy label about **64%** under even light and **40%** at full side lighting. The drawing has the same expression in both cases.
+Can lighting change a classifier’s answer without changing the smile? Use the light switch below the title, or set **Smile** to **+35** on the synthetic portrait. The 2021 network gives its Happy label about **64%** under even light and **40%** at full side lighting. The drawing has the same expression in both cases.
+
+The portfolio dial passes its current synthetic setting through a fragment such as [smile +35](https://elliottbarnes.ca/emotion-detection-cnn/#smile=35). The browser reads it locally. The switch always uses +35 so lighting can be compared at the same setting.
 
 The network learned two dataset labels, **Happy** and **Neutral**. Its softmax always divides the score between them, even for a blank image. These scores cannot tell how a person feels.
 
