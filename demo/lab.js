@@ -297,6 +297,7 @@ function showStudio(result) {
 }
 function cameraMode(active) {
   live=active
+  deviceSpeed.pause()
   if(active) clearTimeout(beat)
   document.body.classList.toggle('using-camera',active)
   start.hidden=el('standby').hidden=active
@@ -355,6 +356,7 @@ document.addEventListener('keydown',e=>{
 
 function run(scanning = false) {
   if (live || broken) return
+  deviceSpeed.pause(scanning)
   const id = ++version
   changes = []
   el('patches').hidden = true
@@ -378,6 +380,7 @@ function run(scanning = false) {
 
 function fail() {
   broken = true
+  deviceSpeed.pause()
   camera.stop()
   start.disabled = scan.disabled = true
   cameraStatus.textContent = 'Camera unavailable until the model loads.'
@@ -539,6 +542,122 @@ function drawChart() {
   el('finding').textContent = first < 0 ? 'No sample reached 50%.' : 'First sample to reach 50% at smile ' + (first*5-100) + ' (' + pct(scores[first]) + ').'
   markBar()
 }
+// No second model or camera stream. Negative IDs keep the test separate
+// from every still, scan and camera reply handled by the main UI.
+const deviceSpeed = (() => {
+  const button = el('device-test'), output = el('device-result')
+  const notes = button.closest('details')
+  let active, serial = 0, waiting = true, scanning = false, unavailable = false
+  const warmups = 3, count = 20, budget = 125
+  const stopped = 'Test stopped. Run it again when ready.'
+  const failed = 'Test unavailable. Reload this page and try again.'
+
+  function finish(message = 'Ready for a local speed check.') {
+    if (active) {
+      clearTimeout(active.timer)
+      active.pixels?.fill(0)
+      active = null
+    }
+    button.textContent = 'Test this device'
+    button.disabled = broken || unavailable || live || waiting || !studioReady || !classicReady
+    output.textContent = broken || unavailable ? failed :
+      live ? 'Stop the camera to test speed.' :
+      !studioReady || !classicReady ? 'Loading the models…' :
+      waiting ? 'Waiting for the other experiment…' : message
+  }
+
+  function pause(scan = false) {
+    waiting = true
+    scanning = scan
+    finish()
+  }
+
+  function cancel() {
+    if (active) finish(stopped)
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancel() })
+  window.addEventListener('pagehide', cancel)
+  notes.addEventListener('toggle', () => { if (!notes.open) cancel() })
+  worker.addEventListener('messageerror', () => { if (active) finish(failed) })
+
+  function send(job) {
+    if (job !== active) return
+    if (document.hidden || !notes.open || live || broken) return cancel()
+    clearTimeout(job.timer)
+    job.timer = setTimeout(() => { if (active === job) finish('Test timed out. Try again.') }, 5000)
+    const pixels = job.pixels.slice()
+    job.id = --serial
+    job.start = performance.now()
+    try {
+      worker.postMessage({id:job.id, pixels, live:true}, [pixels.buffer])
+    } catch { finish(failed) }
+  }
+
+  function report(times) {
+    const n = times.length, hits = n + '/' + count + ' full predictions. '
+    if (!n) return hits + 'No timing available.'
+    times.sort((a,b) => a-b)
+    const median = (times[Math.floor((n-1)/2)] + times[Math.floor(n/2)]) / 2
+    const p95 = times[Math.ceil(.95*n)-1]
+    const outcome = n < count ? 'Incomplete test.' :
+      p95 <= budget ? 'Within 125 ms at p95.' : 'Over 125 ms at p95.'
+    return hits + 'Median ' + median.toFixed(1) + ' ms · p95 ' + p95.toFixed(1) + ' ms. ' + outcome
+  }
+
+  worker.addEventListener('message', ({data}) => {
+    if ('studioReady' in data) {
+      unavailable = !data.studioReady
+      finish()
+      return
+    }
+    if (waiting && !live && data.id === version && (scanning ? data.box === 35 : data.scores)) {
+      waiting = false
+      finish()
+      return
+    }
+    const job = active
+    if (!job || !job.id || job.id !== data.id) return
+    const elapsed = performance.now() - job.start
+    if (document.hidden || !notes.open || live || broken) return cancel()
+    const result = data.live
+    if (result?.status === 'ok') {
+      if (![result.scores,result.tuned].every(p => p?.length === 7 && p.every(Number.isFinite))) return finish(failed)
+      if (job.runs >= warmups) job.times.push(elapsed)
+    } else if (!['empty','multiple'].includes(result?.status)) return finish(failed)
+    job.runs++
+    if (job.runs === warmups) output.textContent = 'Timing 20 predictions…'
+    if (job.runs === warmups + count) return finish(report(job.times))
+    send(job)
+  })
+
+  button.onclick = async () => {
+    if (active) return cancel()
+    if (button.disabled || document.hidden || !notes.open || live || broken) return
+    const job = active = {runs:0,times:[]}
+    button.textContent = 'Cancel test'
+    output.textContent = 'Warming up…'
+    job.timer = setTimeout(() => { if (active === job) finish(failed) }, 5000)
+    let bitmap
+    try {
+      // UIBVFEDPlus-Light, AboveLight, Char001_Unity_SmilingOpenMouthed.
+      // Padded, resized and JPEG encoded. Full CC BY 4.0 credit in the disclosure.
+      const bytes = Uint8Array.from(atob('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'), c => c.charCodeAt(0))
+      bitmap = await createImageBitmap(new Blob([bytes], {type:'image/jpeg'}))
+      if (active !== job) return
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 256
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(bitmap,0,0,256,256)
+      job.pixels = ctx.getImageData(0,0,256,256).data
+      canvas.width = 0
+      send(job)
+    } catch {
+      if (active === job) finish(failed)
+    } finally { bitmap?.close() }
+  }
+  return {pause}
+})()
+
 const preset = /^#smile=(-?\d{1,3})$/.exec(location.hash)
 if (preset && Math.abs(Number(preset[1])) <= 100 && Number(preset[1]) % 5 === 0) smile.value = preset[1]
 run()

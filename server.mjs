@@ -18,7 +18,7 @@ const files = [
   'index.html', 'lesson.html', 'icon.svg', 'style.css', 'lab.css',
   'app.js', 'core.js', 'lab.js', 'camera.js', 'worker.js', 'portrait.js', 'inference.js',
   'history.json', 'curve.json', 'weights.bin',
-  'studio.js', 'studio.bin', 'engine.wasm', 'credits.txt', 'puffin.svg'
+  'tiny.js', 'tiny.bin', 'tiny.wasm', 'studio.js', 'studio.bin', 'engine.wasm', 'credits.txt', 'puffin.svg'
 ]
 
 // Load a fixed set of public resources once. Request URLs never enter filesystem calls.

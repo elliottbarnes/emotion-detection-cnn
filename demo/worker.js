@@ -1,3 +1,4 @@
+import { createTiny } from './tiny.js'
 import { createModel } from './inference.js'
 
 import { createStudio } from './studio.js'
@@ -18,8 +19,10 @@ const model = verified('./weights.bin','399b94323cd75afe6b50ce4424203d7144222328
   .then(createModel).catch(() => null)
 const studio = Promise.all([
   verified('./engine.wasm','cba8765d3c3aafd7f437bf3a0ee961fa23e705bcdec9360b50cb166d6c4a3010'),
-  verified('./studio.bin','ac6b8356d01fa95faa9dcda31efa23d1f9491638c190204d79718a9d7dee7413')
-]).then(([wasm,model])=>createStudio(wasm,model)).catch(()=>null)
+  verified('./studio.bin','ac6b8356d01fa95faa9dcda31efa23d1f9491638c190204d79718a9d7dee7413'),
+  verified('./tiny.wasm','460d8307afd11a3e87a2884da3282cd0f79720722c52c7567cacb69247a84b5d'),
+  verified('./tiny.bin','ca7c1538b989c0f8feba30ae6bb4fe025433ce63bedb4f7fd5f1b7d9c25c1161')
+]).then(async ([wasm,model,cpu,weights])=>createStudio(wasm,model,await createTiny(cpu,weights))).catch(()=>null)
 studio.then(predict=>postMessage({studioReady:!!predict}))
 
 // Only the on-device worker sees the camera crop. Never send pixels back.

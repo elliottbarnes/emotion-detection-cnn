@@ -4,7 +4,7 @@ COPY server.mjs package.json ./
 COPY demo/index.html demo/lesson.html demo/icon.svg demo/style.css demo/lab.css \
      demo/app.js demo/core.js demo/lab.js demo/camera.js demo/worker.js demo/portrait.js demo/inference.js \
      demo/history.json demo/curve.json demo/weights.bin \
-     demo/studio.js demo/studio.bin demo/engine.wasm demo/credits.txt demo/puffin.svg ./demo/
+     demo/tiny.js demo/tiny.bin demo/tiny.wasm demo/studio.js demo/studio.bin demo/engine.wasm demo/credits.txt demo/puffin.svg ./demo/
 ENV CONTAINER_MODE=1 NODE_ENV=production
 EXPOSE 8080
 USER node

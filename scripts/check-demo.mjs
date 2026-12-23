@@ -7,7 +7,7 @@ const root = new URL('../demo/', import.meta.url);
 const allowed = [
   'app.js', 'camera.js', 'core.js', 'credits.txt', 'curve.json', 'engine.wasm', 'history.json', 'icon.svg',
   'index.html', 'inference.js', 'lab.css', 'lab.js', 'lesson.html',
-  'portrait.js', 'puffin.svg', 'studio.bin', 'studio.js', 'style.css', 'weights.bin', 'worker.js',
+  'portrait.js', 'puffin.svg', 'studio.bin', 'studio.js', 'style.css', 'tiny.bin', 'tiny.js', 'tiny.wasm', 'weights.bin', 'worker.js',
 ];
 if (!(await lstat(new URL('../demo', import.meta.url))).isDirectory()) throw new Error('Invalid demo directory.');
 const entries = (await readdir(root)).sort();
@@ -34,7 +34,7 @@ function checkMarkup(name, html) {
 for (const name of allowed) {
   const path = new URL(name, root);
   const stat = await lstat(path);
-  const limit = name === 'studio.bin' ? 1_650_000 : 100_000;
+  const limit = name === 'studio.bin' ? 1_650_000 : name === 'tiny.bin' ? 330_060 : 100_000;
   const validSize = name === 'weights.bin' ? stat.size === 627592 : stat.size > 0 && stat.size <= limit;
   if (!stat.isFile() || !validSize) throw new Error('Invalid file or size for ' + name);
   if (name === 'weights.bin') {
@@ -42,7 +42,7 @@ for (const name of allowed) {
     if (digest !== '399b94323cd75afe6b50ce4424203d7144222328bb01b4e5052baf1b3f752323') {
       throw new Error('Unexpected weights. Check the export against the original checkpoint.');
     }
-  } else if (name === 'engine.wasm') {
+  } else if (name.endsWith('.wasm')) {
     if (!WebAssembly.validate(await readFile(path))) throw new Error('Invalid inference module.');
   } else if (name.endsWith('.js')) {
     if (spawnSync(process.execPath, ['--check', fileURLToPath(path)]).status !== 0) {

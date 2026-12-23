@@ -6,8 +6,9 @@ Contributed by Jing Jiang. Implementation by Chengrui Wang.
 https://github.com/opencv/opencv_zoo/tree/main/models/facial_expression_recognition
 Copyright 2022 Shenzhen Institute of Artificial Intelligence and Robotics for Society.
 Apache License 2.0. Converted from ONNX to an NHWC layout with mixed-precision
-parameters and a local inference engine. The default classifier was fitted
-to visual votes for six expressions. Surprise keeps its original score.
+parameters and a local inference engine. The tuned view combines this network
+with FaceExpressionNet. The six-class correction uses CREMA-D visual votes.
+Surprise gets the mean of the two classifiers’ scores.
 
 Contains information from CREMA-D by Cao et al. (2014), available under
 the Open Database License 1.0. Individual contents are under the Database
@@ -17,19 +18,21 @@ https://opendatacommons.org/licenses/odbl/1-0/
 https://opendatacommons.org/licenses/dbcl/1-0/
 Reconstruction instructions and transformation code
 https://github.com/elliottbarnes/emotion-detection-cnn/tree/main/scripts/real
+https://github.com/elliottbarnes/emotion-detection-cnn/tree/main/scripts/ensemble
 
 YuNet face detection and five landmarks, May 2026. Converted from dynamic
 ONNX to a fixed 192-pixel input with half-precision weights. MIT license.
 https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
 
-Earlier comparison only
+Earlier comparison and local speed test
 UIBVFEDPlus-Light Data Set, Miquel Mascaró Oliver, Esperança Amengual Alcover,
 Maria Francesca Roig-Maimó and Ramon Mas-Sansó. Creative Commons BY 4.0.
 https://ugivia.uib.es/uibvfed-plus-light/
 https://doi.org/10.5281/zenodo.10377462
 https://creativecommons.org/licenses/by/4.0/
 We selected seven poses from AboveLight, padded and resized each frame,
-detected landmarks and aligned each face. No training images are served.
+detected landmarks and aligned each face. The device test
+includes a resized, compressed synthetic portrait from this set.
 These authors and OpenCV do not endorse Expression Lab.
 
 MIT License
@@ -254,3 +257,29 @@ SOFTWARE.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+FaceExpressionNet weights from face-api.js 0.22.2
+https://github.com/justadudewhohacks/face-api.js/tree/8609b25a15f417398a4d2b95dc91985cd1e0c0c3/weights
+Unchanged quantized shard with an added scale table.
+
+MIT License
+
+Copyright (c) 2018 Vincent Mühler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

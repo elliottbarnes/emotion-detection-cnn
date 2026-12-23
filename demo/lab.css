@@ -286,3 +286,10 @@ body:not(.using-camera) .channel:has([aria-pressed=true]) meter{opacity:1}
  .using-camera .picture{height:35vh}
  .using-camera .set{position:relative}
 }
+
+.device-check{max-width:75ch;margin-top:1rem;padding-block:.9rem;border-top:1px solid var(--rule)}
+.device-check div{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem 1rem}
+.device-check button{min-height:44px;border-color:var(--mint);color:var(--mint)}
+#device-result{flex:1 1 16rem;color:var(--paper);font:600 .84rem/1.5 var(--mono);font-variant-numeric:tabular-nums}
+.device-check p{margin-top:.6rem}
+.device-check .device-credit{font-size:.82rem}
