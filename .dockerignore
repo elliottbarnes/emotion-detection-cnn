@@ -18,3 +18,8 @@ demo/**
 !demo/history.json
 !demo/curve.json
 !demo/weights.bin
+!demo/studio.js
+!demo/studio.bin
+!demo/engine.wasm
+!demo/credits.txt
+!demo/puffin.svg

@@ -2,15 +2,33 @@
 
 **[Try Expression Lab](https://elliottbarnes.ca/emotion-detection-cnn/)** · [Explore the original training run](https://elliottbarnes.ca/emotion-detection-cnn/lesson.html)
 
-## Try the front camera
+## Channel 07
 
-Choose **Start front camera** and allow video in your browser. Fill the outlined square with your own face. Smile, relax, then keep still and turn toward a window. Watch the two expression scores and the learned filters change in real time. **Stop camera** releases the video track. Leaving the tab or page also stops it. Returning never restarts it automatically.
+Pick a cue. Try **Surprised** when the humpback breaches beside the boat. Tap **Start front camera**, allow video and hold one expression for a moment in even light. A check appears if the chosen label stays on top with a score of at least 45% for over half a second. Try the other cues, then tap **Stop camera** or press Escape. No video is recorded or broadcast.
 
-The lab uses a centred crop. It has no face detector or identity matching. A background, another person in the square or low light can change the result. Use one face in even light. The network estimates how much the input resembles its two training labels. It cannot establish feelings or intent.
+The live model compares poses with seven labels — Happy, Neutral, Surprised, Sad, Fearful, Angry and Disgust. The percentages split the model’s score between those labels. A photograph can also trigger the detector. This is a camera experiment, and the scores cannot establish what a person feels.
 
-- **Local processing.** The [camera controller](demo/camera.js) requests video only after a click and prefers the front camera. It rejects a reported rear-facing fallback. No audio, recording, cookies, frame uploads or server inference. The camera needs [HTTPS or localhost](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
-- **Bounded work.** The preview prefers 24 fps at 640 × 480 and accepts the frame rates the device supports. It mirrors the middle 72% of the shorter dimension, converts that square to 48 × 48 grayscale and submits up to eight inputs per second to a local worker. Only one inference can be outstanding. While the worker is busy, the browser skips the crop and pixel read entirely. Live scores average each new estimate equally with the previous displayed estimate. No video history is needed.
-- **Controls.** A denied or absent camera leaves the drawing and local file picker usable. A late permission grant is stopped if the request was cancelled. Stop clears the preview, current scores and feature maps before restoring the drawing. To change a remembered browser permission, use site settings.
+Choose **Compare fine-tune** to see both predictions from the same frame. The numbers read from the base model to the tuned one. The meters and headline follow the tuned result. **Use base only** switches back.
+
+### What changed since university
+
+The [original two-output CNN](#explore-without-a-camera) and its weights are intact. A separate pipeline brings real-time detection to the same page. All assets are first-party requests from the host. There is no per-frame cloud service, external SDK or npm runtime dependency.
+
+1. The [camera controller](demo/camera.js) requests video after a visitor taps Start. It prefers 640 × 480 at 24 fps, rejects a reported rear-camera fallback and mirrors the largest square. It skips the pixel read if the worker is busy and sends up to eight 256 × 256 frames per second. The browser needs [HTTPS or localhost](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
+2. [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) finds a single face on a 192-pixel preview. Five landmarks align an RGB crop to 112 × 112. Missing or multiple accepted faces clear the prediction. The detector can miss people, so only use a frame of yourself.
+3. [Progressive Teacher / MobileFaceNet](https://github.com/opencv/opencv_zoo/tree/main/models/facial_expression_recognition) produces 512 features for the original and experimental heads. The [worker](demo/worker.js) checks model hashes and runs a [small WebAssembly SIMD engine](scripts/studio/engine.c). Both heads share the expensive part and a single fixed 16 MiB memory. The packed studio graph is about 1.42 MB. Each displayed score averages the last displayed value and the current score.
+4. The worker returns scores and a box. It zeroes its image input and scratch arena after each prediction. Camera use does not request audio, upload frames, identify people, train on visitors or store images. Stopping or hiding the page releases tracks and clears the preview, scores and matches. A cancelled permission request cannot restart a session on its own. The original interactive experiment still runs without a camera or SIMD.
+
+### Did the fine-tune help?
+
+I used 210 labelled synthetic poses from [UIBVFEDPlus-Light](https://ugivia.uib.es/uibvfed-plus-light/) under one lighting condition. The authors provide a [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/). [Credits and processing notes](demo/credits.txt) identify each source. I fitted a regularized update to the final layer on 18 avatars (126 images), selected the penalty on six others (42 images), then evaluated on six more (42 images).
+
+| Held-out synthetic poses | Correct | Mean log loss ↓ |
+| --- | ---: | ---: |
+| Base | 16 / 42 | 2.642 |
+| Tuned | 17 / 42 | 1.965 |
+
+The extra correct pose was Sad. Both versions missed every Angry and Fearful pose on this small test. Real-camera accuracy is unknown. The base model remains the default. See the [experiment and reproduction notes](scripts/studio/METHOD.md) and [per-label results](scripts/studio/report.json).
 
 ## Explore without a camera
 
