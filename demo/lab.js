@@ -96,11 +96,10 @@ const camera = createCamera({
   onReady() {
     cameraStatus.textContent = 'Camera on. Centre your face in the square. Switching tabs stops the camera.'
   },
+  canSample: () => live && !busy && !broken,
   onFrame(pixels) {
-    if (!live || busy || broken) return false
     busy = true
     worker.postMessage({id:++version, pixels, live:true}, [pixels.buffer])
-    return true
   },
   onStop(reason) {
     if (!live) return
