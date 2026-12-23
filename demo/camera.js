@@ -1,6 +1,5 @@
-// Call start directly from a button. The owner of the worker accepts a frame
-// synchronously or returns false when busy. Never queue a replacement frame.
-export function createCamera({ video, onFrame, onReady, onStop }) {
+// Check worker capacity before touching the canvas. Never queue a replacement frame.
+export function createCamera({ video, canSample, onFrame, onReady, onStop }) {
   let current
   const hasVideoFrames = typeof video.requestVideoFrameCallback === 'function' &&
     typeof video.cancelVideoFrameCallback === 'function'
@@ -53,7 +52,7 @@ export function createCamera({ video, onFrame, onReady, onStop }) {
         audio: false,
         video: {
           facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 },
-          frameRate: { ideal: 24, max: 24 }
+          frameRate: { ideal: 24 }
         }
       })
       // A browser permission prompt can resolve after Stop or after a new start.
@@ -95,7 +94,7 @@ export function createCamera({ video, onFrame, onReady, onStop }) {
         try {
           const w = video.videoWidth, h = video.videoHeight
           if (video.readyState >= 2 && w && h && now - last >= 125 &&
-              (hasVideoFrames || video.currentTime !== previousTime)) {
+              (hasVideoFrames || video.currentTime !== previousTime) && canSample()) {
             last = now
             previousTime = video.currentTime
             const side = Math.min(w, h) * .72
@@ -110,7 +109,8 @@ export function createCamera({ video, onFrame, onReady, onStop }) {
               onReady()
             }
             if (session !== current) return
-            if (onFrame(pixels) && session === current) timeout(10000)
+            onFrame(pixels)
+            if (session === current) timeout(10000)
           }
           if (session === current) schedule()
         } catch {

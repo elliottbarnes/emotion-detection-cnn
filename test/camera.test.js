@@ -54,8 +54,8 @@ function fixture(t, { fallback = false, request, accept = () => true } = {}) {
     })
   }
   const camera = createCamera({
-    video, onReady: () => calls.push('ready'),
-    onFrame(pixels) { calls.push('frame'); frames.push(pixels); return accept() },
+    video, canSample: accept, onReady: () => calls.push('ready'),
+    onFrame(pixels) { calls.push('frame'); frames.push(pixels) },
     onStop: reason => stopped.push(reason)
   })
   t.after(camera.stop)
@@ -73,7 +73,7 @@ test('request only on tap, mirror the central 72%, throttle frames and discard b
   await f.start()
   await f.start()
   assert.deepEqual(f.requests, [{ audio: false, video: {
-    facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 24 }
+    facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 }
   } }])
   assert.equal(f.video.muted && f.video.playsInline, true)
   f.video.readyState = 1
@@ -87,15 +87,18 @@ test('request only on tap, mirror the central 72%, throttle frames and discard b
   assert.ok(f.frames[0] instanceof Float32Array)
   assert.equal(f.frames[0].length, 2304)
   assert.deepEqual(Array.from(f.frames[0].slice(0,3)), [76,150,29])
-  busy = true
+  const firstCrop = f.crop
   f.tick(174)
+  busy = true
   f.tick(175)
+  assert.equal(f.crop, firstCrop)
+  assert.equal(f.frames.length, 1)
   busy = false
   f.tick(180)
   assert.equal(f.frames.length, 2)
   f.video.videoWidth = 480
   f.video.videoHeight = 640
-  f.tick(300)
+  f.tick(305)
   assert.deepEqual(f.crop.map(v => Math.round(v*10)), [672,1472,3456,3456,0,0,480,480])
   assert.equal(f.frames.length, 3)
   const late = f.pending
