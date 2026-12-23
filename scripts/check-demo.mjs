@@ -1,13 +1,54 @@
+import { createHash } from 'node:crypto';
 import { readdir, readFile, lstat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-const entries = await readdir(new URL('../demo/', import.meta.url));
-if (!entries.includes('index.html')) throw new Error('Missing demo entry');
-for (const name of entries) {
-  const path = new URL('../demo/' + name, import.meta.url);
-  if (!(await lstat(path)).isFile() || !/^[a-z0-9-]+\.(html|css|js|json|svg)$/.test(name)) throw new Error('Unexpected demo asset: ' + name);
-  const bytes = await readFile(path);
-  if (!bytes.length || bytes.length > 100_000) throw new Error('Invalid demo asset size: ' + name);
-  if (name.endsWith('.js') && spawnSync(process.execPath, ['--check', fileURLToPath(path)]).status !== 0) throw new Error('Invalid JavaScript');
+
+const root = new URL('../demo/', import.meta.url);
+const allowed = [
+  'app.js', 'core.js', 'curve.json', 'history.json', 'icon.svg',
+  'index.html', 'inference.js', 'lab.css', 'lab.js', 'lesson.html',
+  'portrait.js', 'style.css', 'weights.bin', 'worker.js',
+];
+if (!(await lstat(new URL('../demo', import.meta.url))).isDirectory()) throw new Error('Invalid demo directory.');
+const entries = (await readdir(root)).sort();
+if (entries.length !== allowed.length || entries.some((name, i) => name !== allowed[i])) {
+  throw new Error('The release must contain exactly the reviewed demo files.');
 }
-console.log('Verified explicit demo artifact:', entries.join(', '));
+
+function checkMarkup(name, html) {
+  // Only the two static HTML documents can load a script. Keep their module tags exact.
+  const moduleTag = {
+    'index.html': '<script type="module" src="./lab.js"></script>',
+    'lesson.html': '<script type="module" src="./app.js"></script>',
+  }[name];
+  if (moduleTag && (!html.includes(moduleTag) || !html.includes("script-src 'self'") ||
+      !html.includes('http-equiv="Content-Security-Policy"'))) {
+    throw new Error('Missing expected module or content policy in ' + name);
+  }
+  const remaining = moduleTag ? html.replace(moduleTag, '') : html;
+  if (/<script\b|[\s/]on[a-z]+\s*=|javascript\s*:|unsafe-inline|unsafe-eval/i.test(remaining)) {
+    throw new Error('Unexpected script or unsafe markup in ' + name);
+  }
+}
+
+for (const name of allowed) {
+  const path = new URL(name, root);
+  const stat = await lstat(path);
+  const validSize = name === 'weights.bin' ? stat.size === 627592 : stat.size > 0 && stat.size <= 100000;
+  if (!stat.isFile() || !validSize) throw new Error('Invalid file or size for ' + name);
+  if (name === 'weights.bin') {
+    const digest = createHash('sha256').update(await readFile(path)).digest('hex');
+    if (digest !== '399b94323cd75afe6b50ce4424203d7144222328bb01b4e5052baf1b3f752323') {
+      throw new Error('Unexpected weights. Check the export against the original checkpoint.');
+    }
+  } else if (name.endsWith('.js')) {
+    if (spawnSync(process.execPath, ['--check', fileURLToPath(path)]).status !== 0) {
+      throw new Error('Invalid JavaScript in ' + name);
+    }
+  } else if (name.endsWith('.json')) {
+    JSON.parse(await readFile(path, 'utf8'));
+  } else if (/\.(html|svg)$/.test(name)) {
+    checkMarkup(name, await readFile(path, 'utf8'));
+  }
+}
+console.log('Verified demo files:', entries.join(', '));
