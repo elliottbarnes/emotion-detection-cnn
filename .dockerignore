@@ -11,6 +11,7 @@ demo/**
 !demo/app.js
 !demo/core.js
 !demo/lab.js
+!demo/camera.js
 !demo/worker.js
 !demo/portrait.js
 !demo/inference.js

@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 
 const root = new URL('../demo/', import.meta.url);
 const allowed = [
-  'app.js', 'core.js', 'curve.json', 'history.json', 'icon.svg',
+  'app.js', 'camera.js', 'core.js', 'curve.json', 'history.json', 'icon.svg',
   'index.html', 'inference.js', 'lab.css', 'lab.js', 'lesson.html',
   'portrait.js', 'style.css', 'weights.bin', 'worker.js',
 ];

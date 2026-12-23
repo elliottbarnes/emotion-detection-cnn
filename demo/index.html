@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Change a pixel seal’s smile, inspect a 2021 CNN's learned filters and test what changes its scores. Your photo stays on your device.">
+  <meta name="description" content="Try live Happy and Neutral expression scores using your front camera. A small CNN runs entirely on your device without recording or uploading video.">
   <link rel="canonical" href="https://elliottbarnes.ca/emotion-detection-cnn/">
   <title>Expression Lab — Elliott Barnes</title>
   <link rel="icon" href="./icon.svg">
@@ -20,16 +20,31 @@
     <div class="intro">
       <div><p class="label">Computer vision &nbsp; / &nbsp; 2021 checkpoint</p>
       <h1>Expression Lab<span>.</span></h1>
-      <p>Same smile, different light. <button id="flip" type="button">Try the light switch</button></p></div>
+      <p>Watch two expression scores change as you smile.</p></div>
       <div class="sun" aria-hidden="true"></div>
     </div>
     <noscript>Enable JavaScript to run the model on your device.</noscript>
+    <div class="camera-bar">
+      <button type="button" id="camera-start" aria-describedby="camera-status" disabled>
+        <svg width="21" height="20" viewBox="0 0 24 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 5h4l2-3h6l2 3h4q2 0 2 2v11q0 2-2 2H3q-2 0-2-2V7q0-2 2-2Z"/>
+          <circle cx="12" cy="12" r="4"/>
+        </svg>Start front camera
+      </button>
+      <button type="button" id="camera-stop" hidden>Stop camera</button>
+      <p id="camera-status" role="status">Video stays on this device. No recording or microphone.</p>
+    </div>
     <div class="bench">
       <section class="art">
-        <h2><span>01</span> Input <small>48 × 48</small></h2>
+        <h2><span>01</span> <b id="input-kind">Input</b> <small>48 × 48</small></h2>
         <div class="frame">
+          <div id="live-view" hidden>
+            <video id="selfie" muted playsinline disablepictureinpicture disableremoteplayback aria-label="Mirrored front camera"></video>
+            <div class="target" aria-hidden="true"></div>
+          </div>
           <canvas id="face" width="288" height="288" aria-label="Grayscale input with optional occlusion overlay"></canvas>
         </div>
+        <p id="frame-tip" class="fine" hidden>Fill the square with one face. Try a small smile, then relax. The model scores everything in the square.</p>
         <div class="controls">
           <button id="choose" type="button">Try my photo</button>
           <input type="file" accept="image/png,image/jpeg" hidden id="file" aria-label="Open a JPEG or PNG">
@@ -55,11 +70,17 @@
         <div class="metric"><label for="neutral">Neutral</label><output id="nval">—</output></div>
         <meter id="neutral" min="0" max="1" value="0"></meter>
         <p class="fine" id="state" role="status">Checking the saved weights…</p>
+        <div id="live-note" hidden>
+          <p class="label">Live experiment</p>
+          <h3>Can light flip the result?</h3>
+          <p>Keep your expression steady and slowly turn toward a window. Watch which features light up.</p>
+        </div>
         <div class="tuning">
           <label for="smile">Smile <output id="sval">40</output></label>
           <input id="smile" type="range" min="-100" max="100" value="40">
           <label for="light">Side lighting <output id="lval">0</output></label>
           <input id="light" type="range" min="-100" max="100" value="0">
+          <button id="flip" type="button">Try the light switch</button>
         </div>
         <button id="scan" type="button" disabled>Scan 36 patches</button>
         <p id="report" class="fine" role="status">Cover one square at a time to see which edits move the Happy score most.</p>

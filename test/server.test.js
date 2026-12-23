@@ -32,20 +32,31 @@ function call(path, { method = 'GET', headers, body } = {}) {
 
 const probe = '/api/probe?smile=25&light=0'
 
+function checkDevicePolicy(headers, camera = false) {
+  assert.deepEqual(headers['permissions-policy'].split(', '), [
+    camera ? 'camera=(self)' : 'camera=()',
+    'microphone=()', 'geolocation=()', 'payment=()', 'usb=()', 'display-capture=()'
+  ])
+  assert.ok(headers['content-security-policy'].split('; ').includes("media-src 'none'"))
+}
+
 test('default listener is loopback only and rejects foreign hostnames', async () => {
   assert.equal(server.address().address, '127.0.0.1')
-  assert.equal((await call('/', { headers: { Host: 'example.org' } })).status, 403)
+  const rejected = await call('/', { headers: { Host: 'example.org' } })
+  assert.equal(rejected.status, 403)
+  checkDevicePolicy(rejected.headers)
 })
 
 test('every public file arrives byte-for-byte and HEAD does not send weights', async () => {
   const assets = [
     'index.html', 'lesson.html', 'icon.svg', 'style.css', 'lab.css',
-    'app.js', 'core.js', 'lab.js', 'worker.js', 'portrait.js', 'inference.js',
+    'app.js', 'core.js', 'lab.js', 'camera.js', 'worker.js', 'portrait.js', 'inference.js',
     'history.json', 'curve.json', 'weights.bin'
   ]
   for (const file of assets) {
     const response = await call('/' + file)
     assert.equal(response.status, 200)
+    checkDevicePolicy(response.headers, file === 'index.html')
     assert.deepEqual(response.body, readFileSync(new URL('../demo/' + file, import.meta.url)))
   }
   const head = await call('/weights.bin', { method: 'HEAD' })
@@ -54,6 +65,23 @@ test('every public file arrives byte-for-byte and HEAD does not send weights', a
   assert.equal(head.headers['content-length'], '627592')
   assert.equal(head.body.length, 0)
   assert.deepEqual((await call('/')).body, (await call('/index.html')).body)
+})
+
+test('only successful lab documents may request the camera and no camera uploads are accepted', async () => {
+  for (const path of ['/', '/index.html']) {
+    const head = await call(path, { method: 'HEAD' })
+    assert.equal(head.status, 200)
+    checkDevicePolicy(head.headers, true)
+    const query = await call(path + '?camera=1')
+    assert.equal(query.status, 404)
+    checkDevicePolicy(query.headers)
+    for (const [method, status] of [['POST', 405], ['GET', 400]]) {
+      const response = await call(path, { method, headers: { 'Content-Length': '1' }, body: 'x' })
+      assert.equal(response.status, status)
+      assert.equal(response.headers.connection, 'close')
+      checkDevicePolicy(response.headers)
+    }
+  }
 })
 
 test('only public routes are exposed', async () => {
@@ -67,15 +95,14 @@ test('only public routes are exposed', async () => {
 })
 
 test('same-origin restrictions apply to HTML, workers, API responses and errors', async () => {
-  for (const path of ['/', '/worker.js', probe, '/api/probe', '/hidden']) {
+  for (const path of ['/', '/index.html', '/lesson.html', '/camera.js', '/worker.js', probe, '/api/probe', '/hidden']) {
     const { headers } = await call(path)
     assert.equal(headers['x-content-type-options'], 'nosniff')
     assert.equal(headers['referrer-policy'], 'no-referrer')
     assert.equal(headers['cross-origin-resource-policy'], 'same-origin')
     assert.equal(headers['access-control-allow-origin'], undefined)
     assert.equal(headers['set-cookie'], undefined)
-    assert.match(headers['permissions-policy'], /camera=\(\)/)
-    assert.match(headers['permissions-policy'], /microphone=\(\)/)
+    checkDevicePolicy(headers, path === '/' || path === '/index.html')
     const directives = headers['content-security-policy'].split('; ')
     for (const blocked of ['default-src', 'frame-src', 'media-src', 'frame-ancestors', 'object-src', 'form-action']) {
       assert.ok(directives.includes(blocked + " 'none'"))
