@@ -30,7 +30,8 @@ self.onmessage = async ({ data }) => {
       map.peaks = peaks
       map.top = Array.from(peaks.keys()).sort((a,b) => peaks[b]-peaks[a]).slice(0,16)
     }
-    self.postMessage({ id, scores, maps })
+    // Transfer without cloning. The main thread keeps at most the latest maps.
+    self.postMessage({ id, scores, maps }, maps.flatMap(m => [m.values.buffer, m.peaks.buffer]))
     if (!scan) return
     const mean = pixels.reduce((a,b) => a+b, 0) / pixels.length
     for (let box = 0; box < 36; box++) {

@@ -14,7 +14,7 @@ const types = {
 }
 const files = [
   'index.html', 'lesson.html', 'icon.svg', 'style.css', 'lab.css',
-  'app.js', 'core.js', 'lab.js', 'worker.js', 'portrait.js', 'inference.js',
+  'app.js', 'core.js', 'lab.js', 'camera.js', 'worker.js', 'portrait.js', 'inference.js',
   'history.json', 'curve.json', 'weights.bin'
 ]
 
@@ -51,13 +51,14 @@ function makeProbe(weights) {
   }
 }
 
+const deniedFeatures = 'microphone=(), geolocation=(), payment=(), usb=(), display-capture=()'
 const headers = {
   'Content-Security-Policy': [
     "default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self' blob:",
     "worker-src 'self'", "connect-src 'self'", "object-src 'none'", "base-uri 'none'",
     "form-action 'none'", "frame-src 'none'", "frame-ancestors 'none'", "media-src 'none'"
   ].join('; '),
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=()',
+  'Permissions-Policy': 'camera=(), ' + deniedFeatures,
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',
   'Referrer-Policy': 'no-referrer',
@@ -66,8 +67,11 @@ const headers = {
   'Cache-Control': 'no-store'
 }
 
-function send(res, status, body, type = types.json) {
-  res.writeHead(status, { ...headers, 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) })
+// Only a successful lab document can request permission. Its stream uses srcObject.
+const labHeaders = { ...headers, 'Permissions-Policy': 'camera=(self), ' + deniedFeatures }
+
+function send(res, status, body, type = types.json, policy = headers) {
+  res.writeHead(status, { ...policy, 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) })
   res.end(body)
 }
 
@@ -104,7 +108,8 @@ export function start(port = 4177, container = false) {
     }
     const asset = assets.get(req.url)
     if (!asset) return send(res, 404, '{"error":"Not found"}')
-    send(res, 200, asset.body, asset.type)
+    const lab = req.url === '/' || req.url === '/index.html'
+    send(res, 200, asset.body, asset.type, lab ? labHeaders : headers)
   })
   server.on('checkContinue', rejectBody)
   return server.listen(port, container ? '0.0.0.0' : '127.0.0.1')

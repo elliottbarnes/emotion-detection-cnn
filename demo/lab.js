@@ -1,4 +1,5 @@
 import { portrait } from './portrait.js'
+import { createCamera } from './camera.js'
 
 const el = id => document.getElementById(id)
 const face = el('face').getContext('2d')
@@ -8,6 +9,8 @@ const note = el('note').textContent, hint = el('report').textContent
 const pct = score => (100 * score).toFixed(1) + '%'
 let image, layers, layer = 0, version = 0, upload = 0, frame
 let chart, chartLight = 0, changes = []
+const start = el('camera-start'), stop = el('camera-stop'), cameraStatus = el('camera-status')
+let live = false, busy = false, smoothed, broken = false
 const worker = new Worker('./worker.js', { type: 'module' })
 
 function drawInput(pixels) {
@@ -17,15 +20,20 @@ function drawInput(pixels) {
   })
 }
 
+// Reuse the same small backing surface for frames from a given block.
+const tileCanvas = document.createElement('canvas')
+const ctx = tileCanvas.getContext('2d')
+let patch
 function drawMaps() {
   if (!layers) return
   const { size, channels, values, peaks, top } = layers[layer]
-  el('shape').textContent = size + ' × ' + size + ' × ' + channels
+  const dimensions = size + ' × ' + size + ' × ' + channels
+  if (el('shape').textContent !== dimensions) el('shape').textContent = dimensions
   screen.clearRect(0,0,576,576)
-  const tileCanvas = document.createElement('canvas')
-  tileCanvas.width = tileCanvas.height = size
-  const ctx = tileCanvas.getContext('2d')
-  const patch = ctx.createImageData(size,size)
+  if (patch?.width !== size) {
+    tileCanvas.width = tileCanvas.height = size
+    patch = ctx.createImageData(size,size)
+  }
   screen.imageSmoothingEnabled = false
   top.forEach((channel, tile) => {
     for (let i = 0; i < size * size; i++) {
@@ -39,8 +47,9 @@ function drawMaps() {
     ctx.putImageData(patch,0,0)
     screen.drawImage(tileCanvas,144*(tile%4)+5,144*Math.floor(tile/4)+5,134,134)
   })
-  el('map-note').textContent = '16 channels with the highest peaks. Brightness scales ' +
+  const explanation = '16 channels with the highest peaks. Brightness scales ' +
     (size === 1 ? 'across the whole grid. Each channel is now a single value.' : 'separately in each tile. Switch blocks to see the image shrink.')
+  if (el('map-note').textContent !== explanation) el('map-note').textContent = explanation
 }
 
 // The home page passes only a public synthetic smile in the URL fragment.
@@ -50,7 +59,73 @@ switchLight.onclick = () => {
   synthetic(35, side ? 100 : 0)
 }
 
+function clearInput() {
+  // Invalidate every scheduled still, worker reply and pending file import.
+  ++version
+  ++upload
+  cancelAnimationFrame(frame)
+  image?.fill(0)
+  image = layers = smoothed = null
+  busy = false
+  face.clearRect(0,0,288,288)
+  screen.clearRect(0,0,576,576)
+  tileCanvas.width = 0
+  patch = null
+  el('hval').textContent = el('nval').textContent = '—'
+  el('happy').value = el('neutral').value = 0
+  el('shape').textContent = ''
+  el('patches').hidden = true
+  el('patchlist').replaceChildren()
+}
+
+function cameraMode(active) {
+  live = active
+  document.body.classList.toggle('using-camera',active)
+  start.hidden = active
+  stop.hidden = !active
+  el('live-view').hidden = el('frame-tip').hidden = el('live-note').hidden = !active
+  el('face').hidden = active
+  el('input-kind').textContent = active ? 'Live' : 'Input'
+  el('hval').setAttribute('aria-live',active ? 'off' : 'polite')
+  el('nval').setAttribute('aria-live',active ? 'off' : 'polite')
+  clearInput()
+}
+
+const camera = createCamera({
+  video: el('selfie'),
+  onReady() {
+    cameraStatus.textContent = 'Camera on. Centre your face in the square. Switching tabs stops the camera.'
+  },
+  onFrame(pixels) {
+    if (!live || busy || broken) return false
+    busy = true
+    worker.postMessage({id:++version, pixels, live:true}, [pixels.buffer])
+    return true
+  },
+  onStop(reason) {
+    if (!live) return
+    const restoreFocus = document.activeElement === stop
+    cameraMode(false)
+    cameraStatus.textContent = reason || 'Camera off. No video was saved.'
+    el('state').textContent = 'Camera off'
+    el('note').textContent = note
+    if (!broken) run()
+    if (restoreFocus) start.focus({preventScroll:true})
+  }
+})
+
+start.onclick = () => {
+  if (live || broken || start.disabled) return
+  cameraMode(true)
+  cameraStatus.textContent = 'Waiting for camera permission. You can stop at any time.'
+  el('state').textContent = 'Waiting for video…'
+  stop.focus({preventScroll:true})
+  camera.start()
+}
+stop.onclick = camera.stop
+
 function run(scanning = false) {
+  if (live || broken) return
   const id = ++version
   changes = []
   el('patches').hidden = true
@@ -73,7 +148,10 @@ function run(scanning = false) {
 }
 
 function fail() {
-  scan.disabled = true
+  broken = true
+  camera.stop()
+  start.disabled = scan.disabled = true
+  cameraStatus.textContent = 'Camera unavailable until the model loads.'
   el('state').textContent = 'Could not verify or run the checkpoint. Reload or open the training log.'
   el('hval').textContent = el('nval').textContent = '—'
   el('happy').value = el('neutral').value = 0
@@ -85,15 +163,25 @@ worker.onmessage = ({data}) => {
   if (data.id !== version) return
   if (data.error) return fail()
   if (data.scores) {
-    const [h,n] = data.scores
+    busy = false
+    let [h,n] = data.scores
+    if (live) {
+      // A small moving average smooths frame noise without keeping images.
+      h = smoothed = smoothed == null ? h : .5 * smoothed + .5 * h
+      n = 1 - h
+    }
     layers = data.maps
     drawMaps()
     el('hval').textContent = pct(h)
     el('nval').textContent = pct(n)
     el('happy').value = h
     el('neutral').value = n
-    el('state').textContent = 'Running on this device · ' + (image ? 'Local photo' : 'Pixel seal')
-    scan.disabled = false
+    if (live) {
+      if (!el('state').textContent.startsWith('Live')) el('state').textContent = 'Live · smoothed scores on this device'
+    } else {
+      el('state').textContent = 'Running on this device · ' + (image ? 'Local photo' : 'Pixel seal')
+      start.disabled = scan.disabled = false
+    }
     return
   }
   const {box,change} = data
@@ -123,6 +211,7 @@ worker.onmessage = ({data}) => {
 }
 
 function synthetic(s,l) {
+  if (live) return
   ++upload
   if (image) {
     image.fill(0)
@@ -144,7 +233,7 @@ el('choose').onclick = () => el('file').click()
 el('file').onchange = async event => {
   const file = event.target.files[0]
   event.target.value = ''
-  if (!file) return
+  if (!file || live) return
   const ticket = ++upload
   let bitmap
   try {

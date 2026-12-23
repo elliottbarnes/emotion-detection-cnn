@@ -2,7 +2,19 @@
 
 **[Try Expression Lab](https://elliottbarnes.ca/emotion-detection-cnn/)** · [Explore the original training run](https://elliottbarnes.ca/emotion-detection-cnn/lesson.html)
 
-Can lighting change a classifier’s answer without changing the smile? Use the light switch below the title, or set **Smile** to **+35** on the pixel harbour seal. The 2021 network gives its Happy label about **64%** under even light and **33%** at full side lighting. The drawing has the same expression in both cases. A seal is deliberately outside the model’s human training data. It makes the forced choice between two labels easy to see.
+## Try the front camera
+
+Choose **Start front camera** and allow video in your browser. Fill the outlined square with your own face. Smile, relax, then keep still and turn toward a window. Watch the two expression scores and the learned filters change in real time. **Stop camera** releases the video track. Leaving the tab or page also stops it. Returning never restarts it automatically.
+
+The lab uses a centred crop. It has no face detector or identity matching. A background, another person in the square or low light can change the result. Use one face in even light. The network estimates how much the input resembles its two training labels. It cannot establish feelings or intent.
+
+- **Local processing.** The [camera controller](demo/camera.js) requests video only after a click and prefers the front camera. It rejects a reported rear-facing fallback. No audio, recording, cookies, frame uploads or server inference. The camera needs [HTTPS or localhost](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
+- **Bounded work.** The preview requests up to 24 fps at an ideal 640 × 480. It mirrors the middle 72% of the shorter dimension, converts that square to 48 × 48 grayscale and submits up to eight inputs per second to a local worker. Only one inference can be outstanding. Busy frames are skipped. Live scores average each new estimate equally with the previous displayed estimate. No video history is needed.
+- **Controls.** A denied or absent camera leaves the drawing and local file picker usable. A late permission grant is stopped if the request was cancelled. Stop clears the preview, current scores and feature maps before restoring the drawing. To change a remembered browser permission, use site settings.
+
+## Explore without a camera
+
+Can lighting change a classifier’s answer without changing the smile? Use the light switch next to the lighting slider, or set **Smile** to **+35** on the pixel harbour seal. The 2021 network gives its Happy label about **64%** under even light and **33%** at full side lighting. The drawing has the same expression in both cases. A seal is deliberately outside the model’s human training data. It makes the forced choice between two labels easy to see.
 
 The portfolio dial passes its current synthetic setting through a fragment such as [smile +35](https://elliottbarnes.ca/emotion-detection-cnn/#smile=35). The browser reads it locally. The switch always uses +35 so lighting can be compared at the same setting.
 
@@ -14,7 +26,7 @@ The network learned two dataset labels, **Happy** and **Neutral**. Its softmax a
 2. **Inspect the learned features.** Switch between the four pooling blocks. Each grid shows the 16 channels with the highest peaks for this input. Later blocks combine more of the image and retain less spatial detail.
 3. **Scan 36 patches.** The worker replaces one 8 × 8 square at a time with the image’s mean gray value. A large change in the Happy score shows sensitivity to that particular edit. It does not establish what a feature means.
 
-For an optional photo test, choose a JPEG or PNG of yourself up to 8 MB, at least 48 pixels per side and no more than 24 megapixels. The browser takes a centre crop, converts it to 48 × 48 grayscale and runs inference in a dedicated web worker. The page downloads code, data and model weights from the same origin. It sends no photo or pixel data to a server and needs no camera, account or API key.
+For an optional photo test, choose a JPEG or PNG of yourself up to 8 MB, at least 48 pixels per side and no more than 24 megapixels. The browser takes a centre crop, converts it to 48 × 48 grayscale and runs inference in a dedicated web worker. The page downloads code, data and model weights from the same origin. It sends no photo or pixel data to a server. The drawing and file picker work without camera permission, an account or an API key.
 
 ## Run locally
 
