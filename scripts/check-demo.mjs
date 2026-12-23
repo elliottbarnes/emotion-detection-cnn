@@ -15,6 +15,13 @@ if (entries.length !== allowed.length || entries.some((name, i) => name !== allo
   throw new Error('The release must contain exactly the reviewed demo files.');
 }
 
+const dockerFiles = (await readFile(new URL('../.dockerignore', import.meta.url), 'utf8'))
+  .split(/\r?\n/).filter(line => line.startsWith('!demo/') && line !== '!demo/')
+  .map(line => line.slice(6)).sort()
+if (JSON.stringify(dockerFiles) !== JSON.stringify(entries)) {
+  throw new Error('Docker context must include exactly the reviewed demo files.');
+}
+
 function checkMarkup(name, html) {
   // Only the two static HTML documents can load a script. Keep their module tags exact.
   const moduleTag = {
