@@ -67,5 +67,8 @@ jobs:
           docker run --rm -d --name lab --read-only --cap-drop=ALL --security-opt=no-new-privileges \
             -p 127.0.0.1:4177:8080 expression-lab
           trap 'docker stop lab >/dev/null' EXIT
-          curl -fsS --retry 4 --retry-connrefused 'http://127.0.0.1:4177/api/probe?smile=35&light=0' |
+          # A port can be mapped before Node has loaded and verified the weights.
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 1 --max-time 4 \
+            --output /dev/null http://127.0.0.1:4177/
+          curl -fsS 'http://127.0.0.1:4177/api/probe?smile=35&light=0' |
             jq -e '.smile == 35 and .scores[0] > 0.643 and .scores[0] < 0.644'
