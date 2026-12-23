@@ -6,13 +6,23 @@ Contributed by Jing Jiang. Implementation by Chengrui Wang.
 https://github.com/opencv/opencv_zoo/tree/main/models/facial_expression_recognition
 Copyright 2022 Shenzhen Institute of Artificial Intelligence and Robotics for Society.
 Apache License 2.0. Converted from ONNX to an NHWC layout with mixed-precision
-parameters and a local inference engine. An optional second classifier was adapted to
-a subset of the virtual avatar dataset below.
+parameters and a local inference engine. The default classifier was fitted
+to visual votes for six expressions. Surprise keeps its original score.
+
+Contains information from CREMA-D by Cao et al. (2014), available under
+the Open Database License 1.0. Individual contents are under the Database
+Contents License 1.0.
+https://github.com/CheyneyComputerScience/CREMA-D/tree/1658cd342dff90010aa843eaeebd53610a08b1dc
+https://opendatacommons.org/licenses/odbl/1-0/
+https://opendatacommons.org/licenses/dbcl/1-0/
+Reconstruction instructions and transformation code
+https://github.com/elliottbarnes/emotion-detection-cnn/tree/main/scripts/real
 
 YuNet face detection and five landmarks, May 2026. Converted from dynamic
 ONNX to a fixed 192-pixel input with half-precision weights. MIT license.
 https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
 
+Earlier comparison only
 UIBVFEDPlus-Light Data Set, Miquel Mascaró Oliver, Esperança Amengual Alcover,
 Maria Francesca Roig-Maimó and Ramon Mas-Sansó. Creative Commons BY 4.0.
 https://ugivia.uib.es/uibvfed-plus-light/

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { createStudio } from '../demo/studio.js'
+import { createStudio, adaptScores } from '../demo/studio.js'
 
 const bytes = async name => Uint8Array.from(await readFile(new URL('../demo/'+name,import.meta.url))).buffer
 test('the published runtime and graph match the worker pins and have no host imports', async()=>{
@@ -20,4 +20,19 @@ test('blank frames yield no classification and the local crop is cleared',async(
     assert.deepEqual(predict(frame),{status:'empty'})
     assert.equal(frame.some(v=>v!==0),false)
   }
+})
+
+test('the new head only redistributes the mass outside Surprise', () => {
+  const logits = new Float32Array([1001, 999, 1000, 999, -1000, 1001, 1e7])
+  for (const surprise of [0, 0.31, 1]) {
+    const scores = adaptScores(logits, surprise)
+    assert.equal(scores.length, 7)
+    assert.equal(scores[6], surprise)
+    assert.ok(scores.every(p => Number.isFinite(p) && p >= 0 && p <= 1))
+    assert.ok(Math.abs(scores.reduce((a,b) => a+b) - 1) < 1e-12)
+    assert.equal(scores[0], scores[5])
+    if (surprise < 1) assert.ok(scores[0] > scores[1])
+  }
+  logits[1] = NaN
+  assert.throws(() => adaptScores(logits, 0), /Invalid scores/)
 })

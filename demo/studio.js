@@ -155,13 +155,6 @@ export async function createStudio(wasm, bytes) {
     }
     return result
   }
-  function softmax(logits) {
-    const top=Math.max(...logits)
-    const scores=Array.from(logits,v=>Math.exp(v-top))
-    const total=scores.reduce((a,b)=>a+b,0)
-    if(!Number.isFinite(total)) throw Error('Invalid scores')
-    return scores.map(v=>v/total)
-  }
   function predict(rgba, debug=false){
     try {
       const detectorInput=prepareDetector(rgba)
@@ -170,7 +163,7 @@ export async function createStudio(wasm, bytes) {
       if(found.status!=='ok') return {status:found.status}
       const {label,features,adapted}=run(meta.fer,found.input)
       const result={status:'ok',box:found.box,scores:softmax(label)}
-      if(adapted) result.tuned=softmax(adapted)
+      if(adapted) result.tuned=adaptScores(adapted,result.scores[6])
       if(debug) Object.assign(result,{label,adapted,features,input:found.input,detectorInput,heads})
       return result
     } finally {
@@ -179,4 +172,19 @@ export async function createStudio(wasm, bytes) {
     }
   }
   return predict
+}
+
+function softmax(logits) {
+  const top=Math.max(...logits)
+  const scores=Array.from(logits,v=>Math.exp(v-top))
+  const total=scores.reduce((a,b)=>a+b,0)
+  if(!Number.isFinite(total)) throw Error('Invalid scores')
+  return scores.map(v=>v/total)
+}
+
+// CREMA-D has no Surprise class. Retain its original probability and
+// redistribute only the remaining mass among the six observed expressions.
+export function adaptScores(logits, surprise) {
+  const six = softmax(logits.subarray(0, 6))
+  return [...six.map(p => p * (1 - surprise)), surprise]
 }

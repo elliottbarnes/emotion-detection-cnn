@@ -8,7 +8,7 @@ Pick a cue. Try **Surprised** when the humpback breaches beside the boat. Tap **
 
 The live model compares poses with seven labels — Happy, Neutral, Surprised, Sad, Fearful, Angry and Disgust. The percentages split the model’s score between those labels. A photograph can also trigger the detector. This is a camera experiment, and the scores cannot establish what a person feels.
 
-Choose **Compare fine-tune** to see both predictions from the same frame. The numbers read from the base model to the tuned one. The meters and headline follow the tuned result. **Use base only** switches back.
+Choose **Compare original** to see both predictions from the same frame. The numbers read from the base model to the tuned one. The meters and headline follow the tuned result. **Hide original** hides the comparison.
 
 ### What changed since university
 
@@ -16,19 +16,24 @@ The [original two-output CNN](#explore-without-a-camera) and its weights are int
 
 1. The [camera controller](demo/camera.js) requests video after a visitor taps Start. It prefers 640 × 480 at 24 fps, rejects a reported rear-camera fallback and mirrors the largest square. It skips the pixel read if the worker is busy and sends up to eight 256 × 256 frames per second. The browser needs [HTTPS or localhost](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
 2. [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) finds a single face on a 192-pixel preview. Five landmarks align an RGB crop to 112 × 112. Missing or multiple accepted faces clear the prediction. The detector can miss people, so only use a frame of yourself.
-3. [Progressive Teacher / MobileFaceNet](https://github.com/opencv/opencv_zoo/tree/main/models/facial_expression_recognition) produces 512 features for the original and experimental heads. The [worker](demo/worker.js) checks model hashes and runs a [small WebAssembly SIMD engine](scripts/studio/engine.c). Both heads share the expensive part and a single fixed 16 MiB memory. The packed studio graph is about 1.42 MB. Each displayed score averages the last displayed value and the current score.
+3. [Progressive Teacher / MobileFaceNet](https://github.com/opencv/opencv_zoo/tree/main/models/facial_expression_recognition) produces 512 features for the original and tuned heads. The [worker](demo/worker.js) checks model hashes and runs a [small WebAssembly SIMD engine](scripts/studio/engine.c). Both heads share the expensive part and a single fixed 16 MiB memory. The packed studio graph is about 1.42 MB. Each displayed score averages the last displayed value and the current score.
 4. The worker returns scores and a box. It zeroes its image input and scratch arena after each prediction. Camera use does not request audio, upload frames, identify people, train on visitors or store images. Stopping or hiding the page releases tracks and clears the preview, scores and matches. A cancelled permission request cannot restart a session on its own. The original interactive experiment still runs without a camera or SIMD.
 
 ### Did the fine-tune help?
 
-I used 210 labelled synthetic poses from [UIBVFEDPlus-Light](https://ugivia.uib.es/uibvfed-plus-light/) under one lighting condition. The authors provide a [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/). [Credits and processing notes](demo/credits.txt) identify each source. I fitted a regularized update to the final layer on 18 avatars (126 images), selected the penalty on six others (42 images), then evaluated on six more (42 images).
+On 452 clips from 20 unseen actors, the new model matched the most common face-only viewer vote on 247 clips. It uses the same 1,417,113-byte pack size and the same feature extractor. Only the last layer changed. The original model is available in the comparison view.
 
-| Held-out synthetic poses | Correct | Mean log loss ↓ |
-| --- | ---: | ---: |
-| Base | 16 / 42 | 2.642 |
-| Tuned | 17 / 42 | 1.965 |
+| Same held-out clips | Correct | Accuracy | Macro recall | Mean log loss ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| Original OpenCV | 212 | 46.9% | 42.6% | 1.954 |
+| Earlier avatar fine-tune | 229 | 50.7% | 45.3% | 1.615 |
+| **New default** | **247** | **54.6%** | **49.8%** | **1.286** |
 
-The extra correct pose was Sad. Both versions missed every Angry and Fearful pose on this small test. Real-camera accuracy is unknown. The base model remains the default. See the [experiment and reproduction notes](scripts/studio/METHOD.md) and [per-label results](scripts/studio/report.json).
+I sampled 2,184 acted clips from [CREMA-D by Cao et al.](https://github.com/CheyneyComputerScience/CREMA-D) ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/)). I used separate actors for fitting (56), validation (15) and testing (20). Each prediction averages three frames. Of the 480 test clips, 28 had tied votes and were excluded from the table. This benchmark does not measure live webcam accuracy.
+
+The new model recognized anger in 17 of 65 clips and fear in 13 of 60. Happy dropped by four correct clips compared with the original. CREMA-D has six labels. Surprise keeps its original probability, though its rank can change. [Reproduce this experiment](scripts/real/METHOD.md) or inspect the [per-label results and paired uncertainty](scripts/real/test.json).
+
+The earlier [17/42 result](scripts/studio/METHOD.md) used synthetic poses. You can compare the models on the same clips above. The two test sets differ in both subjects and labels.
 
 ## Explore without a camera
 

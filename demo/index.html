@@ -52,14 +52,15 @@
         <h2 id="studio-message">Happy</h2>
         <p id="cue" aria-live="polite">The sun finally came out in June. Give us a grin.</p>
         <div id="channels" role="group" aria-label="Choose an expression to try"></div>
-        <div class="compare-bar"><button id="compare-head" type="button" aria-pressed="false">Compare fine-tune</button><span id="model-key">Base model</span></div>
+        <div class="compare-bar"><button id="compare-head" type="button" aria-pressed="false">Compare original</button><span id="model-key">Tuned model</span></div>
         <p class="disclaimer">These are visual matches. A camera can’t tell how you feel.</p>
       </div>
     </section>
     <details class="notes"><summary>Behind the broadcast · How good is it?</summary>
       <p>Two models run locally. YuNet finds one face and lines up its eyes, nose and mouth. MobileFaceNet compares that crop with seven expressions. A blank frame or a second face clears the scores.</p>
-      <p>I trained a second classifier on 126 licensed avatar images and selected it on 42 more. On 42 poses from six other avatars the original got 16 right and the tuned version got 17. Both missed every angry and fearful pose. These numbers only describe virtual faces under one light.</p>
-      <p>On camera, choose <b>Compare fine-tune</b> to see the base and tuned scores on the same frame. The heading and bars follow the tuned score. No visitor images are used for training. <a href="https://github.com/elliottbarnes/emotion-detection-cnn/blob/main/scripts/studio/METHOD.md">Read the experiment ↗</a></p>
+      <p>The new classifier matched the most common viewer label on <b>247 of 452 clips (54.6%)</b>. The original matched 212. These were acted scenes from 20 people held out of training and model selection. Viewers tied on another 28 clips.</p>
+      <p>Fear and anger were especially hard to spot. CREMA-D has no Surprise examples, so that score still comes from the original model. Scores describe appearances. They cannot tell you how someone feels.</p>
+      <p>Choose <b>Compare original</b> to see both scores on the same frame. No visitor images go into training. <a href="https://github.com/elliottbarnes/emotion-detection-cnn/blob/main/scripts/real/METHOD.md">Read the experiment ↗</a> · <a href="./credits.txt">CREMA-D by Cao et al. (ODbL 1.0) and credits</a></p>
     </details>
     <div class="archive" id="original">
       <div><p class="station">From the archives &nbsp; / &nbsp; 2021</p>

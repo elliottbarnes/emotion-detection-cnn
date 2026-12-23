@@ -1,0 +1,154 @@
+{
+  "sample": {
+    "actors": 20,
+    "clips": 480,
+    "frames": 1440,
+    "valid_frames": 1440,
+    "detected_clips": 480,
+    "unique_pluralities": 452,
+    "ties": 28,
+    "abstentions_on_unique": 0
+  },
+  "head_sha256": "0452b2ff46303e82d25b9d3205d72c38f4a20e99e9bc4cfa31701e4ac856d87b",
+  "original": {
+    "correct": 212,
+    "accuracy": 0.4690265486725664,
+    "macro_recall": 0.4258037242363095,
+    "plurality_log_loss": 1.953864410545884,
+    "vote_cross_entropy": 2.651396930036114,
+    "per_class": {
+      "angry": {
+        "count": 65,
+        "correct": 8,
+        "recall": 0.12307692307692308
+      },
+      "disgust": {
+        "count": 51,
+        "correct": 27,
+        "recall": 0.5294117647058824
+      },
+      "fearful": {
+        "count": 60,
+        "correct": 9,
+        "recall": 0.15
+      },
+      "happy": {
+        "count": 82,
+        "correct": 76,
+        "recall": 0.926829268292683
+      },
+      "neutral": {
+        "count": 151,
+        "correct": 79,
+        "recall": 0.5231788079470199
+      },
+      "sad": {
+        "count": 43,
+        "correct": 13,
+        "recall": 0.3023255813953488
+      }
+    }
+  },
+  "avatar": {
+    "correct": 229,
+    "accuracy": 0.5066371681415929,
+    "macro_recall": 0.4534640168861031,
+    "plurality_log_loss": 1.614687623708559,
+    "vote_cross_entropy": 2.2614636904944994,
+    "per_class": {
+      "angry": {
+        "count": 65,
+        "correct": 16,
+        "recall": 0.24615384615384617
+      },
+      "disgust": {
+        "count": 51,
+        "correct": 27,
+        "recall": 0.5294117647058824
+      },
+      "fearful": {
+        "count": 60,
+        "correct": 9,
+        "recall": 0.15
+      },
+      "happy": {
+        "count": 82,
+        "correct": 73,
+        "recall": 0.8902439024390244
+      },
+      "neutral": {
+        "count": 151,
+        "correct": 91,
+        "recall": 0.6026490066225165
+      },
+      "sad": {
+        "count": 43,
+        "correct": 13,
+        "recall": 0.3023255813953488
+      }
+    }
+  },
+  "selected": {
+    "correct": 247,
+    "accuracy": 0.5464601769911505,
+    "macro_recall": 0.4975327819533675,
+    "plurality_log_loss": 1.2856433944309673,
+    "vote_cross_entropy": 1.620002647243249,
+    "per_class": {
+      "angry": {
+        "count": 65,
+        "correct": 17,
+        "recall": 0.26153846153846155
+      },
+      "disgust": {
+        "count": 51,
+        "correct": 31,
+        "recall": 0.6078431372549019
+      },
+      "fearful": {
+        "count": 60,
+        "correct": 13,
+        "recall": 0.21666666666666667
+      },
+      "happy": {
+        "count": 82,
+        "correct": 72,
+        "recall": 0.8780487804878049
+      },
+      "neutral": {
+        "count": 151,
+        "correct": 98,
+        "recall": 0.6490066225165563
+      },
+      "sad": {
+        "count": 43,
+        "correct": 16,
+        "recall": 0.37209302325581395
+      }
+    }
+  },
+  "selected_vs_original": {
+    "corrections": 47,
+    "regressions": 12,
+    "actors_improved": 14,
+    "actors_unchanged": 2,
+    "actors_declined": 4,
+    "accuracy_change": 0.07743362831858407,
+    "actor_bootstrap_95_pct": [
+      0.03139013452914798,
+      0.12200435729847495
+    ]
+  },
+  "selected_vs_avatar": {
+    "corrections": 35,
+    "regressions": 17,
+    "actors_improved": 10,
+    "actors_unchanged": 5,
+    "actors_declined": 5,
+    "accuracy_change": 0.03982300884955752,
+    "actor_bootstrap_95_pct": [
+      0.002257336343115124,
+      0.07792207792207792
+    ]
+  }
+}
