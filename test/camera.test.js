@@ -27,7 +27,7 @@ function fixture(t, { fallback = false, request, accept = () => true } = {}) {
       setTransform(...args) { transform = args },
       drawImage(_, ...args) { crop = args },
       getImageData() {
-        const data = new Uint8ClampedArray(48 * 48 * 4)
+        const data = new Uint8ClampedArray(256 * 256 * 4)
         data.set([255,0,0,255, 0,255,0,255, 0,0,255,255])
         return { data }
       }
@@ -66,7 +66,7 @@ function fixture(t, { fallback = false, request, accept = () => true } = {}) {
   }
 }
 
-test('request only on tap, mirror the central 72%, throttle frames and discard busy frames', async t => {
+test('request only on tap, mirror the largest square, throttle frames and discard busy frames', async t => {
   let busy = false
   const f = fixture(t, { accept: () => !busy })
   assert.equal(f.requests.length, 0)
@@ -82,11 +82,11 @@ test('request only on tap, mirror the central 72%, throttle frames and discard b
   f.video.readyState = 2
   f.tick(50)
   assert.deepEqual(f.calls, ['ready','frame'])
-  assert.deepEqual(f.transform, [-1,0,0,1,48,0])
-  assert.deepEqual(f.crop.map(v => Math.round(v*10)), [1472,672,3456,3456,0,0,480,480])
-  assert.ok(f.frames[0] instanceof Float32Array)
-  assert.equal(f.frames[0].length, 2304)
-  assert.deepEqual(Array.from(f.frames[0].slice(0,3)), [76,150,29])
+  assert.deepEqual(f.transform, [-1,0,0,1,256,0])
+  assert.deepEqual(f.crop.map(v => Math.round(v*10)), [800,0,4800,4800,0,0,2560,2560])
+  assert.ok(f.frames[0] instanceof Uint8ClampedArray)
+  assert.equal(f.frames[0].length, 256 * 256 * 4)
+  assert.deepEqual(Array.from(f.frames[0].slice(0,3)), [255,0,0])
   const firstCrop = f.crop
   f.tick(174)
   busy = true
@@ -99,7 +99,7 @@ test('request only on tap, mirror the central 72%, throttle frames and discard b
   f.video.videoWidth = 480
   f.video.videoHeight = 640
   f.tick(305)
-  assert.deepEqual(f.crop.map(v => Math.round(v*10)), [672,1472,3456,3456,0,0,480,480])
+  assert.deepEqual(f.crop.map(v => Math.round(v*10)), [0,800,4800,4800,0,0,2560,2560])
   assert.equal(f.frames.length, 3)
   const late = f.pending
   f.stop()

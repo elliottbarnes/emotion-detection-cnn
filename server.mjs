@@ -10,12 +10,15 @@ const types = {
   css: 'text/css; charset=utf-8',
   svg: 'image/svg+xml',
   bin: 'application/octet-stream',
+  wasm: 'application/wasm',
+  txt: 'text/plain; charset=utf-8',
   json: 'application/json; charset=utf-8'
 }
 const files = [
   'index.html', 'lesson.html', 'icon.svg', 'style.css', 'lab.css',
   'app.js', 'core.js', 'lab.js', 'camera.js', 'worker.js', 'portrait.js', 'inference.js',
-  'history.json', 'curve.json', 'weights.bin'
+  'history.json', 'curve.json', 'weights.bin',
+  'studio.js', 'studio.bin', 'engine.wasm', 'credits.txt', 'puffin.svg'
 ]
 
 // Load a fixed set of public resources once. Request URLs never enter filesystem calls.
@@ -69,6 +72,11 @@ const headers = {
 
 // Only a successful lab document can request permission. Its stream uses srcObject.
 const labHeaders = { ...headers, 'Permissions-Policy': 'camera=(self), ' + deniedFeatures }
+// Only the dedicated inference worker needs to compile WebAssembly.
+const workerHeaders = {
+  ...headers,
+  'Content-Security-Policy': headers['Content-Security-Policy'].replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
+}
 
 function send(res, status, body, type = types.json, policy = headers) {
   res.writeHead(status, { ...policy, 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) })
@@ -109,7 +117,8 @@ export function start(port = 4177, container = false) {
     const asset = assets.get(req.url)
     if (!asset) return send(res, 404, '{"error":"Not found"}')
     const lab = req.url === '/' || req.url === '/index.html'
-    send(res, 200, asset.body, asset.type, lab ? labHeaders : headers)
+    const policy = lab ? labHeaders : req.url === '/worker.js' ? workerHeaders : headers
+    send(res, 200, asset.body, asset.type, policy)
   })
   server.on('checkContinue', rejectBody)
   return server.listen(port, container ? '0.0.0.0' : '127.0.0.1')

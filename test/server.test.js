@@ -32,12 +32,15 @@ function call(path, { method = 'GET', headers, body } = {}) {
 
 const probe = '/api/probe?smile=25&light=0'
 
-function checkDevicePolicy(headers, camera = false) {
+function checkDevicePolicy(headers, camera = false, worker = false) {
   assert.deepEqual(headers['permissions-policy'].split(', '), [
     camera ? 'camera=(self)' : 'camera=()',
     'microphone=()', 'geolocation=()', 'payment=()', 'usb=()', 'display-capture=()'
   ])
-  assert.ok(headers['content-security-policy'].split('; ').includes("media-src 'none'"))
+  const rules = headers['content-security-policy'].split('; ')
+  assert.ok(rules.includes("media-src 'none'"))
+  assert.deepEqual(rules.filter(rule => rule.startsWith('script-src') || rule.includes('eval')),
+    [worker ? "script-src 'self' 'wasm-unsafe-eval'" : "script-src 'self'"])
 }
 
 test('default listener is loopback only and rejects foreign hostnames', async () => {
@@ -51,12 +54,18 @@ test('every public file arrives byte-for-byte and HEAD does not send weights', a
   const assets = [
     'index.html', 'lesson.html', 'icon.svg', 'style.css', 'lab.css',
     'app.js', 'core.js', 'lab.js', 'camera.js', 'worker.js', 'portrait.js', 'inference.js',
-    'history.json', 'curve.json', 'weights.bin'
+    'history.json', 'curve.json', 'weights.bin',
+    'studio.js', 'studio.bin', 'engine.wasm', 'credits.txt', 'puffin.svg'
   ]
+  const studioTypes = {
+    'studio.js': 'text/javascript; charset=utf-8', 'studio.bin': 'application/octet-stream',
+    'engine.wasm': 'application/wasm', 'credits.txt': 'text/plain; charset=utf-8', 'puffin.svg': 'image/svg+xml'
+  }
   for (const file of assets) {
     const response = await call('/' + file)
     assert.equal(response.status, 200)
-    checkDevicePolicy(response.headers, file === 'index.html')
+    checkDevicePolicy(response.headers, file === 'index.html', file === 'worker.js')
+    if (studioTypes[file]) assert.equal(response.headers['content-type'], studioTypes[file])
     assert.deepEqual(response.body, readFileSync(new URL('../demo/' + file, import.meta.url)))
   }
   const head = await call('/weights.bin', { method: 'HEAD' })
@@ -95,19 +104,19 @@ test('only public routes are exposed', async () => {
 })
 
 test('same-origin restrictions apply to HTML, workers, API responses and errors', async () => {
-  for (const path of ['/', '/index.html', '/lesson.html', '/camera.js', '/worker.js', probe, '/api/probe', '/hidden']) {
+  for (const path of ['/', '/index.html', '/lesson.html', '/camera.js', '/worker.js', '/worker.js?x', probe, '/api/probe', '/hidden']) {
     const { headers } = await call(path)
     assert.equal(headers['x-content-type-options'], 'nosniff')
     assert.equal(headers['referrer-policy'], 'no-referrer')
     assert.equal(headers['cross-origin-resource-policy'], 'same-origin')
     assert.equal(headers['access-control-allow-origin'], undefined)
     assert.equal(headers['set-cookie'], undefined)
-    checkDevicePolicy(headers, path === '/' || path === '/index.html')
+    checkDevicePolicy(headers, path === '/' || path === '/index.html', path === '/worker.js')
     const directives = headers['content-security-policy'].split('; ')
     for (const blocked of ['default-src', 'frame-src', 'media-src', 'frame-ancestors', 'object-src', 'form-action']) {
       assert.ok(directives.includes(blocked + " 'none'"))
     }
-    for (const self of ['script-src', 'style-src', 'worker-src', 'connect-src']) {
+    for (const self of ['style-src', 'worker-src', 'connect-src']) {
       assert.ok(directives.includes(self + " 'self'"))
     }
     assert.ok(directives.includes("img-src 'self' blob:"))

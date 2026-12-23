@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Try live Happy and Neutral expression scores using your front camera. A small CNN runs entirely on your device without recording or uploading video.">
+  <meta name="description" content="Try seven expressions with your front camera. The model runs on your device. Then explore the original university CNN.">
   <link rel="canonical" href="https://elliottbarnes.ca/emotion-detection-cnn/">
   <title>Expression Lab — Elliott Barnes</title>
   <link rel="icon" href="./icon.svg">
@@ -14,37 +14,64 @@
 </head>
 <body>
   <header><a href="https://elliottbarnes.ca/#emotion-detection-cnn"><b>EB</b> Portfolio</a>
-    <nav><a href="./lesson.html">Training log</a> <a href="https://github.com/elliottbarnes/emotion-detection-cnn">Source ↗</a></nav>
+    <nav><a href="#original" id="archive-link">2021 CNN ↓</a> <a href="./lesson.html">Training log</a> <a href="https://github.com/elliottbarnes/emotion-detection-cnn">Source ↗</a></nav>
   </header>
   <main>
-    <div class="intro">
-      <div><p class="label">Computer vision &nbsp; / &nbsp; 2021 checkpoint</p>
-      <h1>Expression Lab<span>.</span></h1>
-      <p>Watch two expression scores change as you smile.</p></div>
-      <div class="sun" aria-hidden="true"></div>
+    <div class="mast">
+      <div><p class="station">St. John’s, NL &nbsp; ✦ &nbsp; Channel 07</p>
+      <h1>Expression <em>Lab</em></h1></div>
+      <p class="pitch">Can you pull all seven faces?<br>Pick a cue and try to match it.</p>
     </div>
-    <noscript>Enable JavaScript to run the model on your device.</noscript>
-    <div class="camera-bar">
-      <button type="button" id="camera-start" aria-describedby="camera-status" disabled>
-        <svg width="21" height="20" viewBox="0 0 24 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 5h4l2-3h6l2 3h4q2 0 2 2v11q0 2-2 2H3q-2 0-2-2V7q0-2 2-2Z"/>
-          <circle cx="12" cy="12" r="4"/>
-        </svg>Start front camera
-      </button>
-      <button type="button" id="camera-stop" hidden>Stop camera</button>
-      <p id="camera-status" role="status">Video stays on this device. No recording or microphone.</p>
+    <noscript>Enable JavaScript to run the models locally.</noscript>
+    <section class="console" aria-label="Live expression studio">
+      <div class="set">
+        <div class="picture">
+          <div id="standby" aria-hidden="true">
+            <img src="./puffin.svg" alt="" width="168" height="120">
+            <canvas id="theatre" width="168" height="120"></canvas>
+          </div>
+          <div id="live-view" hidden>
+            <video id="selfie" muted playsinline disablepictureinpicture disableremoteplayback aria-label="Mirrored front camera"></video>
+            <div id="tracker" hidden></div>
+          </div>
+          <div class="bug" aria-hidden="true"><i></i><span id="air">Standby</span></div>
+          <span class="ch" aria-hidden="true">07</span>
+        </div>
+        <div class="camera-bar">
+          <button type="button" id="camera-start" aria-describedby="camera-status" disabled>
+            <svg width="21" height="20" viewBox="0 0 24 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 5h4l2-3h6l2 3h4q2 0 2 2v11q0 2-2 2H3q-2 0-2-2V7q0-2 2-2Z"/><circle cx="12" cy="12" r="4"/>
+            </svg>Start front camera
+          </button>
+          <button type="button" id="camera-stop" hidden>Stop camera</button>
+          <p id="camera-status" role="status">On this device only. No recording, microphone or uploads.</p>
+        </div>
+      </div>
+      <div class="mixer">
+        <div class="tally"><span id="take-label">Pick a cue</span><span id="tally">0 / 7 matched</span></div>
+        <h2 id="studio-message">Happy</h2>
+        <p id="cue" aria-live="polite">The sun finally came out in June. Give us a grin.</p>
+        <div id="channels" role="group" aria-label="Choose an expression to try"></div>
+        <div class="compare-bar"><button id="compare-head" type="button" aria-pressed="false">Compare fine-tune</button><span id="model-key">Base model</span></div>
+        <p class="disclaimer">These are visual matches. A camera can’t tell how you feel.</p>
+      </div>
+    </section>
+    <details class="notes"><summary>Behind the broadcast · How good is it?</summary>
+      <p>Two models run locally. YuNet finds one face and lines up its eyes, nose and mouth. MobileFaceNet compares that crop with seven expressions. A blank frame or a second face clears the scores.</p>
+      <p>I trained a second classifier on 126 licensed avatar images and selected it on 42 more. On 42 poses from six other avatars the original got 16 right and the tuned version got 17. Both missed every angry and fearful pose. These numbers only describe virtual faces under one light.</p>
+      <p>On camera, choose <b>Compare fine-tune</b> to see the base and tuned scores on the same frame. The heading and bars follow the tuned score. No visitor images are used for training. <a href="https://github.com/elliottbarnes/emotion-detection-cnn/blob/main/scripts/studio/METHOD.md">Read the experiment ↗</a></p>
+    </details>
+    <div class="archive" id="original">
+      <div><p class="station">From the archives &nbsp; / &nbsp; 2021</p>
+        <h2>Where it started<span>.</span></h2></div>
+      <p>My university CNN learned just two labels. Turn the light on this seal and watch the same smile get a different score.</p>
     </div>
     <div class="bench">
       <section class="art">
         <h2><span>01</span> <b id="input-kind">Input</b> <small>48 × 48</small></h2>
         <div class="frame">
-          <div id="live-view" hidden>
-            <video id="selfie" muted playsinline disablepictureinpicture disableremoteplayback aria-label="Mirrored front camera"></video>
-            <div class="target" aria-hidden="true"></div>
-          </div>
           <canvas id="face" width="288" height="288" aria-label="Grayscale input with optional occlusion overlay"></canvas>
         </div>
-        <p id="frame-tip" class="fine" hidden>Fill the square with one face. Try a small smile, then relax. The model scores everything in the square.</p>
         <div class="controls">
           <button id="choose" type="button">Try my photo</button>
           <input type="file" accept="image/png,image/jpeg" hidden id="file" aria-label="Open a JPEG or PNG">
@@ -70,11 +97,6 @@
         <div class="metric"><label for="neutral">Neutral</label><output id="nval">—</output></div>
         <meter id="neutral" min="0" max="1" value="0"></meter>
         <p class="fine" id="state" role="status">Checking the saved weights…</p>
-        <div id="live-note" hidden>
-          <p class="label">Live experiment</p>
-          <h3>Can light flip the result?</h3>
-          <p>Keep your expression steady and slowly turn toward a window. Watch which features light up.</p>
-        </div>
         <div class="tuning">
           <label for="smile">Smile <output id="sval">40</output></label>
           <input id="smile" type="range" min="-100" max="100" value="40">
@@ -102,6 +124,6 @@
         <div class="scale"><span>−100</span><span>Smile</span><span>+100</span></div>
       </div>
     </section>
-    <footer><a href="./lesson.html">Explore 26 layers and 49 training epochs →</a><span>156,898 parameters · No uploads</span></footer>
+    <footer><a href="./lesson.html">Explore 26 layers and 49 training epochs →</a><a href="./credits.txt">Model and data credits</a></footer>
   </main>
 </body></html>

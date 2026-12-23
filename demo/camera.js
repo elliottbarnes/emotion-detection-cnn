@@ -79,10 +79,10 @@ export function createCamera({ video, canSample, onFrame, onReady, onStop }) {
       if (session !== current) return
 
       const canvas = session.canvas = document.createElement('canvas')
-      canvas.width = canvas.height = 48
+      canvas.width = canvas.height = 256
       const ctx = canvas.getContext('2d', { willReadFrequently: true })
       ctx.imageSmoothingQuality = 'high'
-      ctx.setTransform(-1, 0, 0, 1, 48, 0) // Mirror the same square as the preview.
+      ctx.setTransform(-1, 0, 0, 1, 256, 0) // Mirror the same square as the preview.
       let last = -Infinity, previousTime, ready = false
       function schedule() {
         session.frame = hasVideoFrames ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(tick)
@@ -97,13 +97,9 @@ export function createCamera({ video, canSample, onFrame, onReady, onStop }) {
               (hasVideoFrames || video.currentTime !== previousTime) && canSample()) {
             last = now
             previousTime = video.currentTime
-            const side = Math.min(w, h) * .72
-            ctx.drawImage(video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 48, 48)
-            const { data } = ctx.getImageData(0, 0, 48, 48)
-            const pixels = new Float32Array(48 * 48)
-            for (let i = 0, p = 0; i < pixels.length; i++, p += 4) {
-              pixels[i] = Math.round(.299 * data[p] + .587 * data[p + 1] + .114 * data[p + 2])
-            }
+            const side = Math.min(w, h)
+            ctx.drawImage(video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 256, 256)
+            const pixels = ctx.getImageData(0, 0, 256, 256).data
             if (!ready) {
               ready = true
               onReady()

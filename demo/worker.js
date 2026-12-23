@@ -1,25 +1,43 @@
 import { createModel } from './inference.js'
 
-async function load() {
-  const response = await fetch('./weights.bin', {
+import { createStudio } from './studio.js'
+
+async function verified(path, expected) {
+  const response = await fetch(path, {
     mode: 'same-origin', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer'
   })
   if (!response.ok) throw new Error('Missing checkpoint')
   const bytes = await response.arrayBuffer()
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   const actual = Array.from(digest, x => x.toString(16).padStart(2, '0')).join('')
-  if (actual !== '399b94323cd75afe6b50ce4424203d7144222328bb01b4e5052baf1b3f752323') {
-    throw new Error('Unexpected model')
-  }
-  return createModel(bytes)
+  if (actual !== expected) throw Error('Unexpected model asset')
+  return bytes
 }
 
-// Discard stale scans between tiles. No image is retained between requests.
+const model = verified('./weights.bin','399b94323cd75afe6b50ce4424203d7144222328bb01b4e5052baf1b3f752323')
+  .then(createModel).catch(() => null)
+const studio = Promise.all([
+  verified('./engine.wasm','cba8765d3c3aafd7f437bf3a0ee961fa23e705bcdec9360b50cb166d6c4a3010'),
+  verified('./studio.bin','619d8ce0e3a0b13cfbab1b178f0121c8533897365eecbce8b6435a0158488baf')
+]).then(([wasm,model])=>createStudio(wasm,model)).catch(()=>null)
+studio.then(predict=>postMessage({studioReady:!!predict}))
+
+// Only the on-device worker sees the camera crop. Never send pixels back.
 let current
-const model = load().catch(() => null)
 self.onmessage = async ({ data }) => {
   const { id, pixels, scan } = data
   current = id
+  if (data.live) {
+    try {
+      const predict = await studio
+      if(id===current) self.postMessage({id,live:predict(pixels)})
+    } catch {
+      self.postMessage({id,live:{status:'failed'}})
+    } finally {
+      pixels.fill(0)
+    }
+    return
+  }
   const run = await model
   if (id !== current) return
   try {
