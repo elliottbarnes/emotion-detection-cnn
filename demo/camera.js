@@ -9,9 +9,10 @@ export function createCamera({ video, canSample, onFrame, onReady, onStop }) {
     current = null
     session.events.abort()
     clearTimeout(session.timer)
+    clearTimeout(session.fallback)
     session.stream?.getTracks().forEach(track => track.stop())
     if (session.frame != null) {
-      if (hasVideoFrames) video.cancelVideoFrameCallback(session.frame)
+      if (session.useFrames) video.cancelVideoFrameCallback(session.frame)
       else cancelAnimationFrame(session.frame)
     }
     video.pause()
@@ -33,7 +34,7 @@ export function createCamera({ video, canSample, onFrame, onReady, onStop }) {
       return onStop('Camera unavailable. Open this page over HTTPS or try a photo.')
     }
 
-    const session = { events: new AbortController() }
+    const session = { events: new AbortController(), useFrames:hasVideoFrames }
     current = session
     const options = { signal: session.events.signal }
     const interrupted = () => close(session, 'Camera stopped. Tap the camera button to restart.')
@@ -85,7 +86,19 @@ export function createCamera({ video, canSample, onFrame, onReady, onStop }) {
       ctx.setTransform(-1, 0, 0, 1, 256, 0) // Mirror the same square as the preview.
       let last = -Infinity, previousTime, ready = false
       function schedule() {
-        session.frame = hasVideoFrames ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(tick)
+        session.frame = session.useFrames ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(tick)
+      }
+      // Some media backends expose video callbacks but stop delivering them.
+      // A single switch to the animation clock still requires fresh video.
+      function watchDelivery() {
+        if (!session.useFrames) return
+        clearTimeout(session.fallback)
+        session.fallback = setTimeout(() => {
+          if (session !== current) return
+          video.cancelVideoFrameCallback(session.frame)
+          session.useFrames = false
+          schedule()
+        }, 650)
       }
       function tick(now) {
         if (session !== current) return
@@ -93,8 +106,9 @@ export function createCamera({ video, canSample, onFrame, onReady, onStop }) {
         if (document.hidden || track.readyState === 'ended') return interrupted()
         try {
           const w = video.videoWidth, h = video.videoHeight
-          if (video.readyState >= 2 && w && h && now - last >= 125 &&
-              (hasVideoFrames || video.currentTime !== previousTime) && canSample()) {
+          if (!track.muted && video.readyState >= 2 && w && h && now - last >= 125 &&
+              (session.useFrames || video.currentTime !== previousTime) && canSample()) {
+            watchDelivery()
             last = now
             previousTime = video.currentTime
             const side = Math.min(w, h)
@@ -114,6 +128,7 @@ export function createCamera({ video, canSample, onFrame, onReady, onStop }) {
         }
       }
       schedule()
+      watchDelivery()
     } catch (error) {
       if (error?.name === 'NotAllowedError') {
         close(session, 'Camera access was blocked. Check site permissions or choose a photo.')

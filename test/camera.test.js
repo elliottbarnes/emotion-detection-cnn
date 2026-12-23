@@ -183,3 +183,24 @@ test('a reported rear-camera fallback is stopped before playback', async t => {
   assert.equal(f.frames.length, 0)
   assert.match(f.stopped[0], /front camera/)
 })
+
+test('recover from a driver that delivers just one video callback without scoring stale or muted frames', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const f = fixture(t)
+  await f.start()
+  f.tick(0)
+  t.mock.timers.tick(700)
+  f.tick(700)
+  assert.equal(f.frames.length,1)
+  f.video.currentTime=.8
+  f.stream.track.muted=true
+  f.tick(800)
+  assert.equal(f.frames.length,1)
+  f.stream.track.muted=false
+  f.tick(850)
+  assert.equal(f.frames.length,2)
+  f.stop()
+  t.mock.timers.tick(11000)
+  assert.equal(f.pending,null)
+  assert.deepEqual(f.stopped,[''])
+})
